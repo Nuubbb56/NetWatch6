@@ -38,7 +38,7 @@ Ein Eintrag „Dokumentiert“ darf bei der Abgabe nicht als praktisch umgesetzt
 
 | ID | Priorität | Anforderung | Status | Nachweis / Artefakt | Noch zu tun |
 |---|---|---|---|---|---|
-| LF8-CI-01 | Must | Änderungen lokal versionieren und an ein Repository übertragen | **Dokumentiert** | Repository-fähige Struktur; `.gitignore`; Ablauf in `docs/07_cicd_pipeline.md` | Git-/Remote-Schritte theoretisch erklären; ein echter Remote-Nachweis ist laut Team für die Schule nicht erforderlich. |
+| LF8-CI-01 | Must | Änderungen von der lokalen Entwicklung automatisiert in die CI-Testumgebung bringen | **Lokal versioniert, CI-Übergabe konfiguriert** | Erstcommit `689aad4`, Push-Trigger in den CI-Dateien und Sequenzdiagramm in `docs/07_cicd_pipeline.md` | Remote und Push sind offen. Laut Nutzer genügt die theoretische CI für die Abgabe. |
 | LF8-CI-02 | Must | CI baut in einer Testumgebung | **Dokumentiert, theoretisch ausführbar** | `.github/workflows/ci.yml` und `.gitlab-ci.yml` | Runner, Trigger und Buildschritte erklären; keinen durchgeführten Remote-Lauf behaupten. |
 | LF8-CI-03 | Must | Unit-Tests automatisch in CI ausführen | **Dokumentiert, theoretisch ausführbar** | `CMakeLists.txt`, `tests/test_main.cpp`, beide CI-Dateien | CTest-Schritt und erwartetes Ergebnis erläutern; lokale Tests gesondert nachweisen. |
 | LF8-CI-04 | Must | Ablauf als Sequenzdiagramm darstellen | **Dokumentiert** | `docs/07_cicd_pipeline.md`, Abschnitt „Ablauf“ | Diagramm rendern und auf die tatsächlich verwendete Plattform zuschneiden. |
@@ -115,7 +115,8 @@ Die LF9-Planung wurde am 30.09.2026 in einer echten Packet-Tracer-Datei teilweis
 
 ### 8.2 Repository und CI theoretisch erläutern
 
-- [ ] Versionierung mit sinnvollen Commits, `.gitignore`, Push und Merge theoretisch erklären; Builddateien und Laufzeitdaten nicht einchecken.
+- [x] Aktuellen Arbeitsstand lokal in Git festhalten.
+- [ ] Push und Merge mit den vorbereiteten CI-Triggern erläutern.
 - [ ] An einer der vorbereiteten CI-Dateien Trigger, Runner, CMake-Build und CTest nachvollziehbar erklären.
 - [ ] Im Vortrag klar zwischen lokal geprüft und nur für Remote-CI vorbereitet unterscheiden. Ein tatsächlicher Remote-Lauf wird nach Nutzerangabe von der Berufsschule nicht verlangt.
 - [ ] Paket-/Containererzeugung nur als Möglichkeit darstellen, sofern kein tatsächlicher Buildbeleg vorliegt.

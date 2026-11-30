@@ -98,7 +98,7 @@ Links/Nachweise:
 
 ### Git als Planungswerkzeug
 
-Die Karten haben feste IDs wie `CI-01` und `QA-01`. Im vorgesehenen Arbeitsablauf verweist eine Commit-Nachricht auf die Karte. `git status` zeigt anstehende Änderungen, `git diff` zeigt deren Inhalt und `git log --oneline` macht abgeschlossene Änderungen nachvollziehbar. Das hilft besonders beim Abgleich von Quellcode, Board und Abgabe-ZIP. Priorität, Termine und Aufgabenverantwortung bleiben auf dem Board. Ein Aufwandsschätzwert entsteht durch Git nicht. Ein dokumentiertes Teamurteil zur Anwendung liegt noch nicht vor.
+Die Karten haben feste IDs wie `CI-01` und `QA-01`. Im vorgesehenen Arbeitsablauf verweist eine Commit-Nachricht auf die Karte. `git status` zeigt anstehende Änderungen, `git diff` zeigt deren Inhalt und `git log --oneline` macht abgeschlossene Änderungen nachvollziehbar. Der lokale Erstcommit `689aad4` hält den Abgabestand fest. Die versionierten Dateien dienen als Liste für das ZIP, damit darin sowohl der Code als auch die Dokumentation und die versteckten CI-Dateien landen. Priorität, Termine und Aufgabenverantwortung bleiben auf dem Board. Ein dokumentiertes Teamurteil zur Anwendung liegt noch nicht vor.
 
 ### Story Points als theoretische Option
 
