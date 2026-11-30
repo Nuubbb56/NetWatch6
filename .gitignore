@@ -1,0 +1,55 @@
+# CMake und Build-Ausgaben
+/build/
+/build-*/
+/cmake-build-*/
+/out/
+/CMakeFiles/
+/CMakeCache.txt
+/cmake_install.cmake
+/CTestTestfile.cmake
+/Makefile
+/compile_commands.json
+/_deps/
+
+# Pakete und Laufzeitausgaben
+/dist/
+/stage/
+/package/
+/captures/
+/data/*
+!/data/.gitkeep
+/dashboard/*
+!/dashboard/.gitkeep
+/logs/*
+!/logs/.gitkeep
+/reports/
+/demo-release/
+/demo-report/
+__pycache__/
+*.log
+*.tmp
+
+# Benutzerbezogene CMake-/IDE-Dateien
+CMakeUserPresets.json
+.cache/
+.idea/
+.vs/
+.vscode/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Betriebssystem und Editoren
+.DS_Store
+Thumbs.db
+Desktop.ini
+*~
+*.swp
+*.swo
+
+# Coverage und Profiler
+*.gcda
+*.gcno
+*.gcov
+coverage/

@@ -1,0 +1,143 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CMAKE_BUILD_PARALLEL_LEVEL: "2"
+  CTEST_OUTPUT_ON_FAILURE: "1"
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.os }} / ${{ matrix.build_type }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+        build_type:
+          - Debug
+          - Release
+
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: SQLite-Entwicklungspaket installieren
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+
+      - name: SQLite unter Windows bereitstellen
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: vcpkg install sqlite3:x64-windows
+
+      - name: CMake unter Linux konfigurieren
+        if: runner.os == 'Linux'
+        run: >-
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DNETWATCH6_BUILD_TESTS=ON
+
+      - name: CMake unter Windows konfigurieren
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: >-
+          cmake -S . -B build -A x64
+          "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
+          -DNETWATCH6_BUILD_TESTS=ON
+
+      - name: Projekt bauen
+        run: cmake --build build --config ${{ matrix.build_type }} --parallel
+
+      - name: SQLite-Unterstuetzung unter Linux nachweisen
+        if: runner.os == 'Linux'
+        shell: bash
+        run: ./build/netwatch6 --version | grep 'SQLite: ja'
+
+      - name: SQLite-Unterstuetzung unter Windows nachweisen
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          BUILD_TYPE: ${{ matrix.build_type }}
+        run: |
+          $version = & ".\build\$env:BUILD_TYPE\netwatch6.exe" --version
+          if ($version -notmatch 'SQLite: ja') { throw "SQLite fehlt im Windows-Build" }
+
+      - name: Tests ausfuehren
+        run: >-
+          ctest --test-dir build
+          --build-config ${{ matrix.build_type }}
+          --output-on-failure
+
+  csv-fallback:
+    name: Ubuntu / CSV-only fallback
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+      - name: Ohne SQLite konfigurieren
+        run: >-
+          cmake -S . -B build-csv
+          -DCMAKE_BUILD_TYPE=Release
+          -DNETWATCH6_BUILD_TESTS=ON
+          -DNETWATCH6_WITH_SQLITE=OFF
+      - name: Bauen und testen
+        run: |
+          cmake --build build-csv --parallel
+          ctest --test-dir build-csv --output-on-failure
+          ./build-csv/netwatch6 --version | grep 'SQLite: nein'
+
+  container:
+    name: Docker / Simulations-Smoke-Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+      - name: Image bauen
+        run: docker build --tag netwatch6:ci .
+      - name: Unprivilegierten Standardlauf pruefen
+        run: docker run --rm netwatch6:ci
+
+  formatting:
+    name: clang-format (Hinweis)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Formatierung pruefen
+        shell: bash
+        run: |
+          if ! command -v clang-format >/dev/null 2>&1; then
+            echo "clang-format ist auf diesem Runner nicht vorhanden; Pruefung wird uebersprungen."
+            exit 0
+          fi
+
+          mapfile -d '' files < <(
+            git ls-files -z -- '*.c' '*.cc' '*.cpp' '*.cxx' '*.h' '*.hh' '*.hpp' '*.hxx'
+          )
+
+          if (( ${#files[@]} == 0 )); then
+            echo "Keine C/C++-Quelldateien gefunden."
+            exit 0
+          fi
+
+          clang-format --dry-run --Werror "${files[@]}"

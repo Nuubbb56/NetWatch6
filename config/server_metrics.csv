@@ -1,0 +1,4 @@
+device,cpu_percent,memory_percent,disk_percent
+Server-Berlin,31.5,54.2,42.0
+Server-Muenchen,82.0,68.5,71.0
+

@@ -1,0 +1,369 @@
+NETWATCH6 – AUSFÜHRLICHE PROJEKTBESCHREIBUNG
+Stand: 30.11.2026
+
+Diese Textdatei erklärt den Aufbau, die Funktionsweise, die Entscheidungen und
+den tatsächlichen Arbeitsstand des Projekts NetWatch6. Sie ist als lesbarer
+Überblick für das dreiköpfige Projektteam, die Lehrkraft und eine Vorführung
+gedacht. Für Befehle, Diagramme und technische Einzelheiten gelten ergänzend
+die README.md und die Dateien im Ordner docs/.
+
+
+1. PROJEKTIDEE UND ZIEL
+======================
+
+NetWatch6 ist ein in C++17 geschriebener Prototyp zur Überwachung einer
+standortübergreifenden IPv6-Infrastruktur. Er verbindet zwei Lernfelder:
+
+- LF8: Software planen, modular in C++ entwickeln, Daten aus mehreren Quellen
+  verarbeiten, Ergebnisse speichern und anzeigen, Tests und CI vorbereiten
+  sowie die Arbeit im Team organisieren.
+- LF9: Ein IPv6-Netz für Hamburg (HH), Lübeck (HL), Berlin (B) und München (M)
+  entwerfen, in Cisco Packet Tracer aufbauen und die Verbindung zwischen den
+  Standorten prüfen.
+
+Das Programm soll für jedes eingetragene Gerät sichtbar machen, ob ein
+IPv6-Ping möglich ist, wie hoch die Antwortzeit ist und ob zusätzliche
+Serverwerte auf eine Überlastung hinweisen. Die Ergebnisse werden dauerhaft
+protokolliert und in einer lokal öffnenden HTML-Seite zusammengefasst.
+
+Wichtig ist die Trennung von Software und Netzsimulation: Die C++-Anwendung
+läuft auf dem Betriebssystem. Die Cisco-Geräte in Packet Tracer befinden sich
+normalerweise in dessen eigener Simulation und sind von diesem Hostprogramm
+nicht direkt erreichbar. Deshalb bietet NetWatch6 einen reproduzierbaren
+Simulationsmodus. Ein echter Ping-Modus ist für ein tatsächlich vom Rechner
+erreichbares IPv6-Labornetz vorgesehen.
+
+
+2. WAS FÜR DAS PROJEKT ERSTELLT WURDE
+=====================================
+
+Erstellt beziehungsweise ausgearbeitet wurden:
+
+- ein C++17-Projekt mit CMake, ausführbarer Anwendung und modularer Kernlogik;
+- CSV-Dateien für Gerätedaten und separat erfasste Servermetriken;
+- eine Prüfung der IPv6-Literale und ein IPv6-Ping-Adapter für Windows, Linux
+  und macOS sowie ein deterministischer Simulations-Adapter;
+- die Zustandsbewertung HEALTHY, WARNING, CRITICAL, OFFLINE und UNKNOWN;
+- eine Messhistorie als CSV sowie optional eine SQLite-Implementierung;
+- ein HTML-Dashboard und eine Logdatei;
+- automatisierte Unit- und Integrationstests sowie Build- und Demo-Skripte;
+- Konfigurationen für GitHub Actions und GitLab CI sowie ein Dockerfile;
+- Dokumente zu Produktvision, Backlog, Architektur/UML, Tests, Scrum,
+  Open Source, IPv6-Netzplanung, CI und Anforderungsabdeckung;
+- ein lokales, als Datei teilbares Aufgabenboard (BOARD.md);
+- eine echte, gespeicherte Packet-Tracer-Datei NetWatch6-IPv6.pkt mit vier
+  Standorten und zugehörigen Router- und Switch-Konfigurationsdateien.
+
+Kimi, Linus und Julius bilden das Team. Der bestätigte Abgabetermin ist der
+17.12.2026. Das Aufgabenboard liegt zur späteren Abgabe in Moodle lokal vor.
+Nach Nutzerangabe genügt für die Berufsschule das theoretische CI-Konzept.
+
+
+3. DIE DATEN UND DER ABLAUF EINES MONITORING-ZYKLUS
+===================================================
+
+Eingabequelle 1: config/devices.csv
+Die Geräteliste enthält Name, IPv6-Adresse, Standort, Rolle und ein
+enabled-Feld. Beispielsweise stehen darin Router und Clients aus Hamburg
+und Lübeck sowie die Server in Berlin und München. Der Name dient als
+eindeutiger Schlüssel. Deaktivierte Ziele werden nicht gemessen. Die
+IPv6-Adresse muss syntaktisch gültig sein.
+
+Eingabequelle 2: config/server_metrics.csv
+Diese Datei enthält für ausgewählte Server einen CPU-, RAM- und
+Datenträgerwert in Prozent. Die Beispielwerte sind ein CSV-Snapshot, keine
+live auf den Packet-Tracer-Servern erhobenen Telemetriedaten. Die Verbindung
+zur ersten Quelle erfolgt über den Gerätenamen. Ungültige Prozentwerte,
+Duplikate und Verweise auf unbekannte Geräte werden als Fehler behandelt.
+
+Ein Durchlauf funktioniert vereinfacht so:
+
+  Geräteliste laden und prüfen
+        -> optionale Servermetriken laden und zuordnen
+        -> aktive IPv6-Ziele in begrenzten parallelen Gruppen prüfen
+        -> Ping-Ergebnis und Metriken zu einem Zustand bewerten
+        -> Messungen in CSV oder SQLite anhängen
+        -> Verfügbarkeit aus der Historie berechnen
+        -> HTML-Dashboard neu schreiben und Ablauf loggen
+
+Die Klasse Application in src/application.cpp steuert diesen Ablauf.
+Standardmäßig wird genau ein Zyklus ausgeführt. Mit --interval und optional
+--iterations sind wiederholte Zyklen möglich. --jobs begrenzt die Zahl der
+gleichzeitig gestarteten Prüfungen. Das schützt vor einer unbegrenzten Zahl
+von Prozessen und macht das Verhalten nachvollziehbar. Das Programm reagiert
+auf ein Stoppsignal wie Strg+C.
+
+
+4. WIE DER IPv6-CHECK UND DIE ZUSTANDSBEWERTUNG FUNKTIONIEREN
+=============================================================
+
+Die Schnittstelle INetworkProbe trennt die Frage „Wie prüfen wir ein Ziel?“
+von der restlichen Anwendung. SystemPingProbe nutzt das Ping-Programm des
+Betriebssystems. Die IPv6-Adresse wird vorher geprüft und als einzelnes
+Prozessargument übergeben; es wird kein frei zusammengesetzter Shell-Befehl
+aus Benutzereingaben ausgeführt. Ein eigenes Zeitlimit beendet einen
+hängenden Ping-Prozess. Aus der Ausgabe wird, soweit möglich, die Latenz
+gelesen. SimulationProbe liefert aus Name und Adresse reproduzierbare
+Beispielwerte und braucht keinen erreichbaren Router.
+
+Die Bewertungsregeln in src/measurement.cpp lauten:
+
+- UNKNOWN: Das lokale Ping-Werkzeug fehlt oder ein interner Prüffehler
+  verhindert eine verlässliche Aussage.
+- OFFLINE: Es gibt keine erfolgreiche Antwort, etwa nach Timeout oder bei
+  nicht erreichbarem Ziel.
+- CRITICAL: Das Ziel antwortet, aber die Latenz beträgt mindestens 500 ms
+  oder mindestens ein vorhandener Serverwert beträgt mindestens 95 %.
+- WARNING: Das Ziel antwortet, aber die Latenz beträgt mindestens 150 ms
+  oder mindestens ein vorhandener Serverwert beträgt mindestens 80 %.
+- HEALTHY: Das Ziel antwortet ohne Überschreitung dieser Schwellen.
+
+Die Reihenfolge ist wichtig: Ein unerreichbarer Server wird nicht wegen
+seines alten CPU-Werts als „gesund“ dargestellt. Ein fehlendes lokales
+Ping-Werkzeug wird nicht fälschlich zu „Server offline“ umgedeutet. Die
+Schwellenwerte sind nachvollziehbare Prototyp-Regeln, keine bereits mit
+einem Unternehmen abgestimmten Betriebsgrenzen.
+
+
+5. SPEICHERUNG, DASHBOARD UND SICHERHEIT IM CODE
+================================================
+
+Die Schnittstelle IMeasurementStore erlaubt zwei Speicherarten:
+
+- CSV ist der Standard und funktioniert ohne zusätzliche Bibliothek. Jede
+  Messung enthält UTC-Zeitstempel, Gerät, Standort, Rolle, Status,
+  Erreichbarkeit, Latenz, eventuelle Metriken und eine Fehlermeldung. Beim
+  Anhängen wird das Schema kontrolliert und eine Dateisperre benutzt.
+- SQLite ist optional. Wird SQLite3 beim Bau gefunden, kann mit --sqlite
+  statt der CSV-Datei eine Datenbank verwendet werden. Ohne SQLite bleibt
+  der CSV-Build funktional; ein SQLite-Aufruf meldet die fehlende Option.
+
+Die Verfügbarkeit wird aus den gespeicherten Messungen berechnet: bekannte
+Messungen mit antwortendem Ziel im Verhältnis zu allen bekannten Messungen.
+UNKNOWN wird nicht als Messung über die Erreichbarkeit gezählt.
+
+DashboardGenerator erstellt dashboard/index.html als eigenständige HTML-Datei.
+Sie zeigt unter anderem Gerätezahl, Warnungen, Ausfälle, Latenz,
+Servermetriken und Verfügbarkeit. Ein Webserver oder eine Internetverbindung
+ist dafür nicht nötig. Eingelesene Texte werden für HTML maskiert, damit
+ein Geräte- oder Fehlertext nicht als HTML/JavaScript ausgeführt wird. Die
+fertige Seite wird über eine temporäre Datei ersetzt, damit beim Lesen
+möglichst keine halb geschriebene Seite sichtbar wird.
+
+Logger schreibt Start, Ende, Hinweise und Fehler mit UTC-Zeitstempel nach
+logs/netwatch6.log. Die Pfade von Eingabe, Historie, Dashboard und Log werden
+geprüft, damit nicht versehentlich dieselbe Datei für verschiedene Zwecke
+verwendet wird. Das Programm speichert keine Cisco-Zugangsdaten.
+
+
+6. AUFBAU DER PACKET-TRACER-TOPOLOGIE
+====================================
+
+Die Datei NetWatch6-IPv6.pkt wurde mit Cisco Packet Tracer 8.2.2 erstellt.
+Der konkrete Aufbau umfasst vier Cisco-2911-Router (R-HH, R-HL, R-B, R-M),
+fünf 2960-24TT-Switches (vier Standort-Switches und SW-WAN), drei PCs und
+zwei Server. Hamburg ist der zentrale Standort. Die Router verwenden
+GigabitEthernet0/0 zum LAN und GigabitEthernet0/1 zum WAN-Switch.
+
+Im LAN kommt „Router-on-a-Stick“ zum Einsatz: Ein physisches Routerinterface
+trägt mehrere mit 802.1Q markierte VLANs; pro VLAN existiert ein
+Subinterface mit dem IPv6-Gateway. So lassen sich mehrere logische Netze
+mit einem Router-Uplink verbinden. Die Accessports der Switches ordnen die
+Endgeräte ihrem jeweiligen VLAN zu:
+
+- Hamburg: VLAN 10 Management, VLAN 20 Client, VLAN 40 Monitoring.
+- Lübeck: VLAN 10 Management und VLAN 20 Client.
+- Berlin und München: jeweils VLAN 30 für den Server.
+- VLAN 999: unbenutztes Native VLAN der Trunks.
+
+Die drei WAN-Transportstrecken werden in diesem Labor über den zentralen
+Ethernet-Switch SW-WAN mit VLAN 101 (HH–HL), 102 (HH–B) und 103 (HH–M)
+getrennt. Das ist ein übersichtlicher Packet-Tracer-Aufbau. Es sind keine
+seriellen DCE-Leitungen vorhanden; eine clock rate wird deshalb nicht
+gesetzt. Die WAN-Interfaces benutzen lokale ULA-Präfixe aus
+fd42:6e65:7477::/48. An den Standorten werden Präfixe aus
+2001:db8:8::/48 benutzt. 2001:db8::/32 ist ausdrücklich nur für
+Dokumentation und Labore bestimmt, nicht für ein öffentlich geroutetes Netz.
+
+Die Endgeräte erhielten feste IPv6-Adressen mit /64 und Gateway:
+
+  PC-HH     2001:db8:8:1020::10  -> 2001:db8:8:1020::1
+  PC-MON    2001:db8:8:1040::10  -> 2001:db8:8:1040::1
+  PC-HL     2001:db8:8:2020::10  -> 2001:db8:8:2020::1
+  Server-B  2001:db8:8:3030::10  -> 2001:db8:8:3030::1
+  Server-M  2001:db8:8:4030::10  -> 2001:db8:8:4030::1
+
+Statische IPv6-Routen auf den Routern leiten Verkehr zu den jeweils
+anderen Standortpräfixen über die passenden ULA-Next-Hops. Bei nur vier
+Standorten sind statische Routen für eine Schulungsumgebung gut lesbar und
+leichter zu prüfen als ein zusätzliches dynamisches Routingprotokoll. Die
+importierten Router- und Switch-Konfigurationen liegen zusätzlich als
+R-*.cfg und SW-*.cfg in packet_tracer/. Die genaue Portmatrix steht in
+packet_tracer/README.md.
+
+
+7. WAS IN PACKET TRACER TATSÄCHLICH GEPRÜFT WURDE
+==================================================
+
+Auf PC-HH wurden am 30.09.2026 in der Packet-Tracer-Kommandozeile vier
+IPv6-Pingreihen ausgeführt:
+
+  Ziel PC-HL     2001:db8:8:2020::10  -> 4/4 Antworten, 0 % Verlust
+  Ziel PC-MON    2001:db8:8:1040::10  -> 4/4 Antworten, 0 % Verlust
+  Ziel Server-B  2001:db8:8:3030::10  -> 4/4 Antworten, 0 % Verlust
+  Ziel Server-M  2001:db8:8:4030::10  -> 4/4 Antworten, 0 % Verlust
+
+Damit sind die IPv6-Konnektivität zu den genannten Zielen und die nötigen
+Routing-Rückwege im simulierten Netz belegt. Ein Ping belegt aber noch
+keinen laufenden Serverdienst und keine sichere Fernadministration. Die
+Ergebnisse sind als Text in packet_tracer/README.md protokolliert; ein
+vollständiger Screenshot- und „show“-Befehl-Nachweis ist noch offen.
+
+
+8. PROJEKTSTRUKTUR UND ZUSTÄNDIGKEIT DER ORDNER
+===============================================
+
+NetWatch6/
+  README.md              Kurzanleitung, Funktionen und Grenzen
+  PROJEKTBESCHREIBUNG_AUSFUEHRLICH.txt
+                         diese ausführliche Erklärung
+  BOARD.md               lokales Aufgabenboard mit Status und Restarbeiten
+  CMakeLists.txt          Buildregeln für Bibliothek, Programm und Tests
+  CMakePresets.json       einfache Debug-/Release-Konfigurationen
+  Dockerfile             Container-Build und unprivilegierter Demolauf
+  NetWatch6-IPv6.pkt     praktisch erstelltes Cisco-Labornetz
+  config/
+    devices.csv          überwachte Geräte und IPv6-Ziele
+    server_metrics.csv   beispielhafte CPU-/RAM-/Disk-Werte
+  include/netwatch6/     öffentliche C++-Typen und Schnittstellen
+  src/                   C++-Implementierungen und main.cpp
+  tests/test_main.cpp    automatisierte Unit-/Integrationstests
+  scripts/               Build-/Test- und Demo-Helfer für Windows/Unix
+  packet_tracer/         Portmatrix, Prüfprotokoll, Router-/Switch-.cfg
+  docs/                  fachliche Ausarbeitung und Nachweismatrix
+  .github/workflows/     GitHub-Actions-Pipeline
+  .gitlab-ci.yml         alternative GitLab-Pipeline
+  data/                  Ausgabeordner für Messhistorie
+  dashboard/             Ausgabeordner für index.html
+  logs/                  Ausgabeordner für netwatch6.log
+
+Unter include/netwatch6/ liegen die Verträge, z. B. Device, Measurement,
+INetworkProbe und IMeasurementStore. In src/ werden sie umgesetzt:
+main.cpp verarbeitet Programmoptionen; application.cpp steuert die Zyklen;
+config_loader.cpp und csv.cpp lesen/prüfen CSV; ipv6.cpp validiert IPv6;
+network_probe.cpp prüft oder simuliert Ziele; measurement.cpp bewertet;
+measurement_store.cpp und sqlite_measurement_store.cpp speichern;
+dashboard.cpp visualisiert und logger.cpp protokolliert.
+
+Die Dokumente in docs/ sind nach Themen getrennt: 01 Produktvision/Backlog,
+02 Architektur/UML, 03 Tests/Qualität, 04 Scrum/Retrospektiven,
+05 Open Source versus proprietär, 06 LF9-IPv6-Plan, 07 CI/CD,
+08 Anforderungsmatrix/Abgabecheckliste und 09 lokaler Prüfnachweis.
+BUILD-Ordner und generierte Laufzeitdaten sind keine handgeschriebenen
+Quellen und sollten nicht unnötig in eine Abgabe oder ein Repository.
+
+
+9. WARUM DIESE ARCHITEKTUR GEWÄHLT WURDE
+========================================
+
+C++17 erfüllt die gewünschte Programmiersprache und erlaubt eine portable,
+kompilierte Anwendung. CMake macht den Build auf unterschiedlichen Systemen
+beschreibbar. Die Trennung von öffentlichen Schnittstellen und Implementierung
+erleichtert Änderungen und Code-Reviews.
+
+Die Probe- und Speicheradapter haben einen praktischen Zweck: Die Anwendung
+ist nicht fest an Betriebssystem-Ping oder CSV gebunden. Für automatisierte
+Tests kann eine kontrollierte Testprobe eingesetzt werden; für die Vorführung
+gibt es den Simulationsmodus. CSV bleibt die leicht verständliche
+Standardlösung ohne Pflichtbibliothek, SQLite demonstriert eine optionale
+Datenbank. Ein statisches Dashboard ist für ein Schulprojekt leicht zu
+öffnen und braucht weder Konto noch Webserver. Die getrennten LF9-Dateien
+halten Netzplanung und C++-Monitoring fachlich verbunden, ohne eine direkte
+Packet-Tracer-Anbindung vorzutäuschen.
+
+
+10. STARTEN, TESTEN UND CI
+==========================
+
+Voraussetzung sind ein C++17-Compiler und CMake ab 3.20. Aus dem
+Projektstamm kann auf einem Rechner, der selbst gebaute Programme ausführen
+darf, Folgendes verwendet werden:
+
+  cmake --preset dev
+  cmake --build --preset dev
+  ctest --preset dev
+
+Unter Windows gibt es scripts/build-and-test.ps1; unter Linux/macOS
+scripts/build-and-test.sh. Danach startet scripts/run-demo.ps1 bzw.
+scripts/run-demo.sh einen einmaligen simulierten Lauf. Alternativ kann die
+gebaute Programmdatei mit „--simulate --once“ aufgerufen werden. Das
+Dashboard wird danach als dashboard/index.html geöffnet. Der reale
+Ping-Modus wird ohne --simulate gestartet, benötigt aber vom Host aus
+tatsächlich erreichbare IPv6-Ziele.
+
+Die Tests in tests/test_main.cpp decken unter anderem IPv6-Validierung,
+CSV-Einlesen und -Speichern, Ping-Ausgabeauswertung, Statusschwellen,
+Simulation, Dashboard-Escaping und einen kompletten Anwendungszyklus ab.
+Der CSV-Build enthält 11 Tests; bei aktivem SQLite kommt ein zwölfter
+SQLite-Test hinzu.
+
+Die Dateien .github/workflows/ci.yml und .gitlab-ci.yml beschreiben, wie
+ein Remote-Runner das Repository auscheckt, Abhängigkeiten bereitstellt,
+mit CMake baut und mit CTest prüft. GitHub Actions sieht zusätzlich mehrere
+Betriebssystem-/Buildvarianten, einen CSV-Fallback, einen Container-
+Smoke-Test und eine Formatierungsprüfung vor. GitLab enthält Build, Test
+und Paketierung. Das Dockerfile erzeugt ein Image mit unprivilegiertem
+Simulationslauf. Das ist ein nachvollziehbares, theoretisch ausführbares
+CI-Konzept – ein erfolgreicher Remote-Lauf wurde NICHT nachgewiesen.
+
+Lokal wurden Syntax, strenge Compilerwarnungen, Linkbarkeit, Formatierung
+und Skript-/Preset-Parsing geprüft. Die auf diesem Rechner erzeugte finale
+Test-EXE durfte wegen einer Windows-Ausführungsrichtlinie nicht gestartet
+werden. Deshalb darf „11/11 im finalen Stand erfolgreich“ derzeit nicht
+behauptet werden. Details stehen in docs/09_lokaler_pruefnachweis.md.
+
+
+11. TEAMARBEIT, AKTUELLER STATUS UND OFFENE PUNKTE
+==================================================
+
+BOARD.md enthält ein lokales Wochenboard mit Namen, Prioritäten,
+Terminangaben und vorgeschlagenen Zuständigkeiten. Das Team arbeitet ohne
+feste Scrum-Rollen und ohne Planning Poker. Ein technischer Rückblick
+liegt vor. Ein gemeinsamer Retro-Nachweis und die Moodle-Freigabe fehlen.
+
+Die Packet-Tracer-Datei und die vier Pingtests sind praktisch vorhanden.
+Offen sind insbesondere: SSHv2 mit selbst gewählten reinen Labor-Secrets,
+Banner, Sperrung von Telnet, positive/negative Zugriffstests, die
+abschließenden Router-/Switch-„show“-Ausgaben und gegebenenfalls echte
+Serverdienste. Reale Passwörter gehören weder in den Code noch in
+Screenshots oder geteilte Unterlagen. Die Lehrkraft-/Teamfreigabe des
+Boards und eine Remote-CI-Ausführung sind nicht erfolgt; letzteres ist
+laut Nutzer für diese Schulabgabe nicht zwingend.
+
+Die Servermetriken werden aus CSV gelesen. Neben dem HTML-Dashboard
+erzeugt --status-json optional einen maschinenlesbaren Status. Der
+vorbereitete GitLab-Demo-Job startet das Paket befristet, liefert beide
+Ausgaben über Loopback aus und prüft drei unterschiedliche Messzyklen.
+Dieser Job ist bisher nicht auf einem Remote-Runner ausgeführt worden.
+Die verwendeten 2001:db8-Adressen sind Demoadressen. Für ein echtes Netz
+sind freigegebene Präfixe, Zugangsschutz, Betriebsverfahren und eine
+erneute Abnahme erforderlich.
+
+
+12. EMPFOHLENE REIHENFOLGE FÜR DIE VORFÜHRUNG
+============================================
+
+1. Ziel und die vier Standorte kurz erklären.
+2. config/devices.csv und config/server_metrics.csv als zwei getrennte
+   Datenquellen zeigen und den Zusammenhang über den Gerätenamen erklären.
+3. C++-Ablauf von Application über Probe und Bewertung bis zur Speicherung
+   und zum Dashboard anhand von docs/02_architektur_uml.md zeigen.
+4. Einen Simulationslauf und auf einem geeigneten Rechner CTest ausführen;
+   Ergebnisse und Grenzen wahrheitsgemäß benennen.
+5. NetWatch6-IPv6.pkt öffnen, VLANs und ULA-WAN erklären und die vier
+   dokumentierten IPv6-Pings bei Bedarf erneut zeigen.
+6. BOARD.md, den ungefähren Abgabetermin und noch offene persönliche
+   bzw. sicherheitstechnische Nachweise offen ansprechen.
+
+Weitere Details: README.md, packet_tracer/README.md, BOARD.md sowie
+docs/08_anforderungsmatrix_und_abgabecheckliste.md.

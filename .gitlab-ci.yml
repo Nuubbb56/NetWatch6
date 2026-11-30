@@ -1,0 +1,114 @@
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH'
+    - if: '$CI_COMMIT_TAG'
+
+stages:
+  - quality
+  - build
+  - test
+  - package
+  - deploy
+
+default:
+  image: debian:bookworm-slim
+  interruptible: true
+  before_script:
+    - apt-get update
+    - >-
+      DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends
+      build-essential ca-certificates cmake libsqlite3-dev
+
+variables:
+  CMAKE_BUILD_PARALLEL_LEVEL: "2"
+  CTEST_OUTPUT_ON_FAILURE: "1"
+
+quality:
+  stage: quality
+  script:
+    - apt-get install -y --no-install-recommends clang-tidy
+    - cmake -S . -B build-quality -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DNETWATCH6_WITH_SQLITE=OFF
+    - >-
+      clang-tidy -p build-quality
+      --checks='-*,clang-analyzer-*' --warnings-as-errors='clang-analyzer-*'
+      src/application.cpp src/dashboard.cpp src/status_json.cpp
+
+build:
+  stage: build
+  script:
+    - >-
+      cmake -S . -B build
+      -DCMAKE_BUILD_TYPE=Release
+      -DNETWATCH6_BUILD_TESTS=ON
+    - cmake --build build --config Release --parallel
+  artifacts:
+    name: "netwatch6-build-${CI_COMMIT_SHORT_SHA}"
+    expire_in: 7 days
+    paths:
+      - build/
+
+test:
+  stage: test
+  needs:
+    - job: build
+      artifacts: true
+  script:
+    - ctest --test-dir build --build-config Release --output-on-failure
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths:
+      - build/Testing/Temporary/
+
+package:
+  stage: package
+  needs:
+    - job: test
+  script:
+    # Das portable tar.gz vermeidet eine nicht deklarierte SQLite-Runtime-Abhaengigkeit.
+    - >-
+      cmake -S . -B build-portable
+      -DCMAKE_BUILD_TYPE=Release
+      -DNETWATCH6_BUILD_TESTS=OFF
+      -DNETWATCH6_WITH_SQLITE=OFF
+    - cmake --build build-portable --config Release --parallel
+    - mkdir -p stage/netwatch6 dist
+    - cmake --install build-portable --config Release --prefix "$CI_PROJECT_DIR/stage/netwatch6"
+    - test -x stage/netwatch6/bin/netwatch6
+    - mkdir -p smoke
+    - >-
+      cd smoke &&
+      "$CI_PROJECT_DIR/stage/netwatch6/bin/netwatch6"
+      --simulate --once --no-dashboard
+      --csv measurements.csv --log netwatch6.log
+    - tar -C stage -czf "dist/netwatch6-${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHORT_SHA}-linux-x86_64.tar.gz" netwatch6
+  artifacts:
+    name: "netwatch6-package-${CI_COMMIT_SHORT_SHA}"
+    expire_in: 30 days
+    paths:
+      - dist/*.tar.gz
+
+deploy_demo:
+  stage: deploy
+  needs:
+    - job: package
+      artifacts: true
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  environment:
+    name: demo-produktion
+    deployment_tier: development
+    auto_stop_in: 1 hour
+  before_script:
+    - apt-get update
+    - apt-get install -y --no-install-recommends python3
+  script:
+    - mkdir -p demo-release
+    - tar -xzf "dist/netwatch6-$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA-linux-x86_64.tar.gz" -C demo-release
+    - python3 scripts/monitor-demo.py demo-release/netwatch6/bin/netwatch6 demo-report
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - demo-report/

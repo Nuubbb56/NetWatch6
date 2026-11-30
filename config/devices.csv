@@ -1,0 +1,7 @@
+name,ipv6,location,role,enabled
+Router-HH,2001:db8:8:1010::1,Hamburg,Router / Management VLAN 10,true
+Client-HH-01,2001:db8:8:1020::10,Hamburg,Client VLAN 20,true
+Router-HL,2001:db8:8:2010::1,Luebeck,Router / Management VLAN 10,true
+Client-HL-01,2001:db8:8:2020::10,Luebeck,Client VLAN 20,true
+Server-Berlin,2001:db8:8:3030::10,Berlin,Server VLAN 30,true
+Server-Muenchen,2001:db8:8:4030::10,Muenchen,Server VLAN 30,true
