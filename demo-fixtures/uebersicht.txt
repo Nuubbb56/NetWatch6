@@ -1,0 +1,13 @@
+NetWatch6 | CMD-DEMO
+Vorbereitete Simulationsdaten, Szenario Basis
+
+Geraet            Standort     Status    Latenz
+------------------------------------------------
+Router-HH         Hamburg      HEALTHY    48 ms
+Client-HH-01      Hamburg      HEALTHY    95 ms
+Router-HL         Luebeck      HEALTHY   107 ms
+Client-HL-01      Luebeck      WARNING   166 ms
+Server-Berlin     Berlin       HEALTHY   136 ms
+Server-Muenchen   Muenchen     WARNING    70 ms
+
+6 erreichbar, 2 Warnungen, 0 offline, 103.7 ms im Mittel

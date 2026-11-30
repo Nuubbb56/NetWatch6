@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NetWatch6 · Interaktive IPv6-Demo</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a111c;
+      --panel: #101a2a;
+      --raised: #152237;
+      --line: #27364d;
+      --text: #f2f6ff;
+      --muted: #a5b4cb;
+      --accent: #82d8ff;
+      --ok: #68e1b3;
+      --warning: #ffd081;
+      --critical: #ff9e93;
+      --offline: #ffa8cb;
+      --mono: Consolas, "SFMono-Regular", monospace;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 90% 0%, #1a304a 0, transparent 36rem), var(--bg);
+      color: var(--text);
+      font: 15px/1.45 system-ui, "Segoe UI", sans-serif;
+    }
+    h1, h2, h3, p, dl { margin: 0; }
+    button, select, input { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .wrap { width: min(100% - 48px, 1320px); margin-inline: auto; }
+    .topbar { border-bottom: 1px solid var(--line); background: #0b1320d9; }
+    .topbar .wrap { min-height: 61px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 750; letter-spacing: -.045em; }
+    .brand em { font-style: normal; color: var(--accent); }
+    .brand-mark {
+      display: grid; place-items: center; width: 32px; height: 32px;
+      border-radius: 8px; background: #99e8ff; color: #092333;
+      font: 800 17px/1 var(--mono);
+    }
+    .demo-label { color: var(--accent); font: 700 .78rem/1.4 var(--mono); letter-spacing: .06em; }
+    .demo-label::before { content: "●"; margin-right: 8px; font-size: .7em; }
+    main { padding-block: 27px 32px; }
+    .intro { display: flex; justify-content: space-between; align-items: end; gap: 20px; }
+    h1 { font-size: clamp(2rem, 4.3vw, 3.35rem); letter-spacing: -.056em; line-height: 1.05; }
+    .intro p { color: var(--muted); margin-top: 8px; }
+    .scenarios { min-width: 0; border: 0; padding: 0; margin: 0; }
+    .scenarios legend { color: var(--muted); font-size: .78rem; margin-bottom: 5px; }
+    .segmented { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px; border: 1px solid var(--line); background: #0b1422; border-radius: 10px; }
+    .segmented input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .segmented label { display: block; padding: 6px 10px; color: var(--muted); cursor: pointer; border-radius: 6px; white-space: nowrap; font-size: .87rem; }
+    .segmented input:checked + label { background: #213b56; color: #e3f5ff; }
+    .segmented input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .scenario-copy {
+      min-height: 48px; display: flex; align-items: center; gap: 10px;
+      color: #c6e8fa; background: #102639; border: 1px solid #294b65;
+      border-radius: 9px; margin: 18px 0 13px; padding: 9px 13px; font-size: .88rem;
+    }
+    .scenario-copy::before { content: "i"; flex: 0 0 auto; width: 18px; height: 18px; text-align: center; border: 1px solid #629cc0; border-radius: 50%; font: 700 12px/16px var(--mono); }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+    .card, .panel { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+    .kpis .card { padding: 11px 15px; }
+    dt, .muted { color: var(--muted); font-size: .83rem; }
+    dd { margin: 2px 0 0; font-size: 1.78rem; font-weight: 720; letter-spacing: -.045em; }
+    dd small { font-size: .85rem; color: var(--muted); font-weight: 550; letter-spacing: 0; }
+    .number { font-variant-numeric: tabular-nums; }
+    .good { color: var(--ok); }
+    .attention { color: var(--warning); }
+    .sites { margin-block: 19px 17px; }
+    h2 { font-size: 1.07rem; letter-spacing: -.023em; }
+    .sites h2 { margin-bottom: 7px; }
+    .site-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .site {
+      display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 9px;
+      min-width: 0; text-align: left; background: #111c2c; border: 1px solid var(--line);
+      border-radius: 9px; padding: 8px 11px;
+    }
+    .site:hover, .site[aria-pressed="true"] { background: #172a41; border-color: #5791b9; }
+    .site-code { color: var(--accent); background: #1b3047; font: 650 .75rem/1 var(--mono); padding: 7px; border-radius: 5px; }
+    .site-name { display: block; font-size: .88rem; font-weight: 700; }
+    .site-summary { display: block; color: var(--muted); font-size: .75rem; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 2.5fr) minmax(245px, 1fr); gap: 12px; align-items: start; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px 8px; }
+    .filters { padding: 0 14px 11px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+    .filters label { display: grid; gap: 4px; min-width: 0; color: var(--muted); font-size: .75rem; }
+    .filters input, .filters select, .reset {
+      width: 100%; min-height: 34px; padding: 5px 8px; color: var(--text);
+      border: 1px solid var(--line); border-radius: 7px; background: #0c1523; font-size: .82rem;
+    }
+    .filters select { text-overflow: ellipsis; }
+    .reset:hover, .device:hover { color: var(--accent); }
+    .scroll { overflow: auto; border-top: 1px solid var(--line); border-radius: 0 0 11px 11px; }
+    .scroll:focus-visible { outline-offset: -2px; }
+    table { width: 100%; border-collapse: collapse; min-width: 530px; text-align: left; }
+    thead { background: #0d1727; color: var(--muted); font-size: .74rem; }
+    th, td { padding: 7px 12px; text-align: left; }
+    td, tbody th { border-top: 1px solid #253449; font-size: .84rem; }
+    tbody tr.selected { background: #172941; }
+    .device { padding: 0; background: transparent; border: 0; text-align: left; font-size: .9rem; font-weight: 700; }
+    .device[aria-pressed="true"] { color: var(--accent); }
+    .sub { display: block; color: var(--muted); font: 400 .72rem/1.45 var(--mono); }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 7px; border-radius: 5px; white-space: nowrap; font-weight: 700; font-size: .73rem; }
+    .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .pill.ok { background: #12392f; color: var(--ok); }
+    .pill.warning { background: #413318; color: var(--warning); }
+    .pill.critical { background: #492823; color: var(--critical); }
+    .pill.offline { background: #442941; color: var(--offline); }
+    .latency-cell { min-width: 86px; white-space: nowrap; }
+    .latency-track, .metric-track { display: block; overflow: hidden; height: 4px; border-radius: 10px; background: #2b3c52; margin-top: 3px; }
+    .latency-track { max-width: 66px; }
+    .latency-track span, .metric-track span { display: block; height: 100%; background: #75c2e7; border-radius: inherit; }
+    .latency-track .warning, .metric-track .warning { background: var(--warning); }
+    .latency-track .critical, .metric-track .critical { background: var(--critical); }
+    .empty-state { padding: 22px 14px; color: var(--muted); }
+    .detail { padding: 13px 14px; min-width: 0; }
+    .detail h2 { color: var(--muted); font-size: .8rem; font-weight: 550; margin-bottom: 6px; }
+    .detail h3 { font-size: 1.1rem; letter-spacing: -.025em; margin-bottom: 2px; overflow-wrap: anywhere; }
+    .detail code { font: .78rem/1.5 var(--mono); overflow-wrap: anywhere; color: var(--accent); }
+    .detail-status { margin-top: 10px; }
+    .detail-copy { margin-block: 7px 10px; color: #c7d7ea; font-size: .85rem; min-height: 2.4em; }
+    .detail-data { border-top: 1px solid var(--line); padding-top: 9px; }
+    .detail-data div { position: relative; margin-bottom: 8px; }
+    .detail-data .metric-row { padding-bottom: 9px; }
+    .detail-data .metric-track { position: absolute; inset: auto 0 0; }
+    .detail-data dt { display: inline; }
+    .detail-data dd { display: inline; float: right; margin: 0; font-size: .82rem; letter-spacing: 0; }
+    .rules { margin-top: 12px; padding: 10px 14px; }
+    summary { cursor: pointer; font-size: .88rem; font-weight: 650; }
+    .rules p { margin-top: 7px; }
+    footer { color: var(--muted); margin-top: 12px; font-size: .75rem; }
+    @media (max-width: 920px) {
+      .intro { align-items: start; flex-direction: column; gap: 12px; }
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .wrap { width: calc(100% - 24px); }
+      main { padding-top: 20px; }
+      .kpis, .site-grid, .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpis .card { padding: 8px 10px; }
+      .filters .search { grid-column: 1 / -1; }
+      .filters .reset { grid-column: 1 / -1; justify-self: start; width: auto; }
+      .scroll table th, .scroll table td { padding-inline: 9px; }
+      .scenario-copy { align-items: start; }
+      .segmented label { padding-inline: 7px; }
+    }
+    @media print {
+      :root { color-scheme: light; --bg: #fff; --panel: #fff; --text: #17273c; --muted: #435873; --line: #b4c1d3; --accent: #124d6a; }
+      body, .topbar, .scenario-copy, .site, thead, tbody tr.selected { background: #fff; color: var(--text); }
+      .wrap { width: 100%; }
+      .scenarios, .filters { display: none; }
+      .workspace { grid-template-columns: 1fr; }
+      table { min-width: 0; }
+      .pill { border: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">N</span><span>NetWatch<em>6</em></span></div>
+      <span class="demo-label">Offline-Simulation</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <h1 id="title">IPv6-Netzwerkübersicht</h1>
+        <p>Hamburg, Lübeck, Berlin und München</p>
+      </div>
+      <fieldset class="scenarios">
+        <legend>Beispielszenario</legend>
+        <div class="segmented">
+          <input type="radio" name="scenario" id="base" value="base" checked><label for="base">Basis</label>
+          <input type="radio" name="scenario" id="link" value="link"><label for="link">WAN-Ausfall</label>
+          <input type="radio" name="scenario" id="load" value="load"><label for="load">Serverlast</label>
+        </div>
+      </fieldset>
+    </section>
+    <p class="scenario-copy" id="scenario-copy" aria-live="polite">Basisdaten aus dem C++-Simulationsmodell. Zwei Geräte liegen über einer Warnschwelle.</p>
+    <noscript><p class="scenario-copy">Die interaktive Demo benötigt integriertes JavaScript im Browser.</p></noscript>
+
+    <dl class="kpis number" aria-label="Kennzahlen für alle Geräte">
+      <div class="card"><dt>Erreichbar</dt><dd class="good" id="reachable">6 <small>von 6</small></dd></div>
+      <div class="card"><dt>Warnung / kritisch</dt><dd class="attention" id="alerts">2</dd></div>
+      <div class="card"><dt>Offline</dt><dd id="offline">0</dd></div>
+      <div class="card"><dt>Ø Antwortzeit</dt><dd id="average">103,7 <small>ms</small></dd></div>
+    </dl>
+
+    <section class="sites" aria-labelledby="sites-title">
+      <h2 id="sites-title">Standorte</h2>
+      <div class="site-grid" id="site-grid" aria-label="Nach Standort filtern"></div>
+    </section>
+
+    <div class="workspace">
+      <section class="panel" aria-labelledby="devices-title">
+        <div class="section-head"><h2 id="devices-title">Geräte</h2><span class="muted number" id="result-count" role="status"></span></div>
+        <div class="filters">
+          <label class="search" for="query">Suche<input id="query" type="search" placeholder="Name oder IPv6" autocomplete="off"></label>
+          <label for="site">Standort<select id="site"><option value="">Alle Standorte</option></select></label>
+          <label for="status">Status<select id="status">
+            <option value="">Alle Status</option><option value="ok">OK</option><option value="warning">Warnung</option>
+            <option value="critical">Kritisch</option><option value="offline">Offline</option>
+          </select></label>
+          <button class="reset" id="reset" type="button">Filter zurücksetzen</button>
+        </div>
+        <div class="scroll" role="region" aria-labelledby="devices-title" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Gerät und IPv6-Adresse</th><th scope="col">Standort</th><th scope="col">Status</th><th scope="col">Latenz</th></tr></thead>
+            <tbody id="device-rows"></tbody>
+          </table>
+          <p class="empty-state" id="no-results" hidden>Kein Gerät passt zu diesen Filtern.</p>
+        </div>
+      </section>
+
+      <aside class="panel detail" aria-labelledby="detail-title">
+        <h2 id="detail-title">Gerätedetails</h2>
+        <div id="details"><p class="muted">Wähle ein Gerät aus.</p></div>
+      </aside>
+    </div>
+
+    <details class="panel rules">
+      <summary>Bewertungsregeln</summary>
+      <p class="muted">Warnung ab 150 ms oder 80 % Auslastung. Kritisch ab 500 ms oder 95 %. Offline bei ausbleibender Antwort. In NetWatch6 wird eine fehlerhafte lokale Prüfung als unbekannt gewertet.</p>
+    </details>
+    <footer>Die Basiswerte stammen aus den Projektbeispielen. Die Störungsszenarien verwenden zusätzliche fiktive Werte. Alle Aktionen bleiben im Browser.</footer>
+  </main>
+  <script>
+    const devices = [
+      { id: "Router-HH", city: "HH", ip: "2001:db8:8:1010::1", role: "Management · VLAN 10", latency: 48 },
+      { id: "Client-HH-01", city: "HH", ip: "2001:db8:8:1020::10", role: "Client · VLAN 20", latency: 95 },
+      { id: "Router-HL", city: "HL", ip: "2001:db8:8:2010::1", role: "Management · VLAN 10", latency: 107 },
+      { id: "Client-HL-01", city: "HL", ip: "2001:db8:8:2020::10", role: "Client · VLAN 20", latency: 166 },
+      { id: "Server-Berlin", city: "B", ip: "2001:db8:8:3030::10", role: "Server · VLAN 30", latency: 136, metrics: [31.5, 54.2, 42] },
+      { id: "Server-Muenchen", city: "M", ip: "2001:db8:8:4030::10", role: "Server · VLAN 30", latency: 70, metrics: [82, 68.5, 71] }
+    ];
+    const cities = { HH: "Hamburg", HL: "Lübeck", B: "Berlin", M: "München" };
+    const scenarios = {
+      base: {
+        copy: "Basisdaten aus dem C++-Simulationsmodell. Zwei Geräte liegen über einer Warnschwelle.",
+        overrides: {}
+      },
+      link: {
+        copy: "Simulierter WAN-Ausfall zwischen Hamburg und Lübeck. Beide Lübecker Geräte fallen aus Sicht des Monitorings aus.",
+        overrides: { "Router-HL": { latency: null }, "Client-HL-01": { latency: null } }
+      },
+      load: {
+        copy: "Simulierte Serverüberlastung. In München steigt die CPU-Auslastung auf 98 %, in Berlin der RAM auf 87 %.",
+        overrides: { "Server-Muenchen": { metrics: [98, 88.5, 71] }, "Server-Berlin": { metrics: [62, 87, 42] } }
+      }
+    };
+    const statusInfo = {
+      ok: { label: "OK", priority: 0 },
+      warning: { label: "Warnung", priority: 1 },
+      critical: { label: "Kritisch", priority: 2 },
+      offline: { label: "Offline", priority: 3 }
+    };
+    const metricNames = ["CPU", "RAM", "Datenträger"];
+    const formatter = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const elements = Object.fromEntries(
+      ["scenario-copy", "reachable", "alerts", "offline", "average", "site-grid", "result-count", "query", "site",
+       "status", "reset", "device-rows", "no-results", "details"].map(id => [id, document.getElementById(id)])
+    );
+    let selection = "Client-HL-01";
+    let current = [];
+
+    function el(tag, text, classes) {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      if (classes) node.className = classes;
+      return node;
+    }
+
+    function level(value, warning, critical) {
+      return value >= critical ? "critical" : value >= warning ? "warning" : "ok";
+    }
+
+    function evaluate(device) {
+      if (device.latency === null) return { status: "offline", reasons: ["IPv6-Antwort bleibt im Beispielszenario aus."] };
+      const values = [
+        { status: level(device.latency, 150, 500), label: "Latenz", value: device.latency + " ms" },
+        ...(device.metrics || []).map((value, index) => ({
+          status: level(value, 80, 95), label: metricNames[index], value: formatter.format(value) + " %"
+        }))
+      ];
+      const status = values.reduce((highest, item) =>
+        statusInfo[item.status].priority > statusInfo[highest].priority ? item.status : highest, "ok");
+      const reasons = values.filter(item => item.status !== "ok").map(item => item.label + " bei " + item.value + ".");
+      return { status, reasons: reasons.length ? reasons : ["Die Werte liegen unter den Warnschwellen."] };
+    }
+
+    function makeBar(value, cssClass, maximum, className) {
+      const track = el("span", undefined, className);
+      track.setAttribute("aria-hidden", "true");
+      const fill = el("span", undefined, cssClass);
+      fill.style.width = Math.min(100, 100 * value / maximum) + "%";
+      track.append(fill);
+      return track;
+    }
+
+    function badge(status) {
+      return el("span", statusInfo[status].label, "pill " + status);
+    }
+
+    function renderOverview() {
+      const reachable = current.filter(device => device.latency !== null);
+      const average = reachable.reduce((sum, device) => sum + device.latency, 0) / reachable.length;
+      elements.reachable.replaceChildren(document.createTextNode(reachable.length + " "), el("small", "von " + current.length));
+      elements.alerts.textContent = current.filter(device => ["warning", "critical"].includes(device.status)).length;
+      elements.offline.textContent = current.length - reachable.length;
+      elements.average.replaceChildren(...(reachable.length
+        ? [document.createTextNode(formatter.format(average) + " "), el("small", "ms")]
+        : [document.createTextNode("–")]));
+
+      for (const button of elements["site-grid"].children) {
+        const group = current.filter(device => device.city === button.dataset.site);
+        const counts = group.reduce((total, device) => {
+          total[device.status]++;
+          return total;
+        }, { ok: 0, warning: 0, critical: 0, offline: 0 });
+        const labels = [];
+        if (counts.offline) labels.push(counts.offline + " offline");
+        if (counts.critical) labels.push(counts.critical + " kritisch");
+        if (counts.warning) labels.push(counts.warning + " Warnung" + (counts.warning > 1 ? "en" : ""));
+        if (counts.ok) labels.push(counts.ok + " OK");
+        button.querySelector(".site-summary").textContent = labels.join(" · ");
+        button.setAttribute("aria-pressed", String(elements.site.value === button.dataset.site));
+      }
+    }
+
+    function normalize(value) {
+      return value.toLowerCase().replaceAll("ä", "ae").replaceAll("ö", "oe").replaceAll("ü", "ue");
+    }
+
+    function renderDetails(device) {
+      if (!device) {
+        elements.details.replaceChildren(el("p", "Wähle ein Gerät aus.", "muted"));
+        return;
+      }
+      const data = el("dl", undefined, "detail-data");
+      const latency = el("div");
+      latency.append(el("dt", "Antwortzeit"), el("dd", device.latency === null ? "–" : device.latency + " ms"));
+      data.append(latency);
+      if (device.metrics) {
+        device.metrics.forEach((value, index) => {
+          const row = el("div", undefined, "metric-row");
+          const valueNode = el("dd", formatter.format(value) + " %");
+          valueNode.append(makeBar(value, level(value, 80, 95), 100, "metric-track"));
+          row.append(el("dt", metricNames[index]), valueNode);
+          data.append(row);
+        });
+      }
+      elements.details.replaceChildren(
+        el("h3", device.id),
+        el("p", cities[device.city] + " · " + device.role, "muted"),
+        el("code", device.ip),
+        el("div", undefined, "detail-status"),
+        el("p", device.reasons.join(" "), "detail-copy"),
+        data
+      );
+      if (!device.metrics) elements.details.append(el("p", "Für dieses Gerät sind keine Servermetriken hinterlegt.", "muted"));
+      elements.details.querySelector(".detail-status").append(badge(device.status));
+    }
+
+    function setSelection(id) {
+      selection = id;
+      for (const row of elements["device-rows"].rows) {
+        const active = row.dataset.device === id;
+        row.classList.toggle("selected", active);
+        row.querySelector("button").setAttribute("aria-pressed", String(active));
+      }
+      renderDetails(current.find(device => device.id === id));
+    }
+
+    function renderDevices() {
+      const query = normalize(elements.query.value.trim());
+      const visible = current.filter(device =>
+        (!elements.site.value || device.city === elements.site.value) &&
+        (!elements.status.value || device.status === elements.status.value) &&
+        normalize([device.id, device.ip, cities[device.city], device.role].join(" ")).includes(query));
+
+      const rows = visible.map(device => {
+        const row = el("tr");
+        row.dataset.device = device.id;
+        const name = el("th");
+        name.scope = "row";
+        const button = el("button", device.id, "device");
+        button.type = "button";
+        button.setAttribute("aria-controls", "details");
+        button.addEventListener("click", () => {
+          setSelection(device.id);
+          if (matchMedia("(max-width: 920px)").matches) {
+            document.getElementById("detail-title").scrollIntoView({ block: "start" });
+          }
+        });
+        name.append(button, el("code", device.ip, "sub"));
+        const status = el("td");
+        status.append(badge(device.status));
+        const latency = el("td", device.latency === null ? "–" : device.latency + " ms", "number latency-cell");
+        if (device.latency !== null) latency.append(makeBar(device.latency, level(device.latency, 150, 500), 250, "latency-track"));
+        row.append(name, el("td", cities[device.city]), status, latency);
+        return row;
+      });
+      elements["device-rows"].replaceChildren(...rows);
+      elements["no-results"].hidden = visible.length > 0;
+      elements["result-count"].textContent = visible.length + " von " + current.length;
+      const visibleSelection = visible.some(device => device.id === selection);
+      setSelection(visibleSelection ? selection : visible[0]?.id);
+    }
+
+    function render() {
+      renderOverview();
+      renderDevices();
+    }
+
+    function loadScenario(value) {
+      const { overrides, copy } = scenarios[value];
+      elements["scenario-copy"].textContent = copy;
+      current = devices.map(base => {
+        const device = { ...base, ...overrides[base.id] };
+        return { ...device, ...evaluate(device) };
+      }).sort((a, b) => statusInfo[b.status].priority - statusInfo[a.status].priority || a.id.localeCompare(b.id));
+      render();
+    }
+
+    for (const [code, city] of Object.entries(cities)) {
+      elements.site.add(new Option(city, code));
+      const button = el("button", undefined, "site");
+      button.type = "button";
+      button.dataset.site = code;
+      const label = el("span");
+      label.append(el("span", city, "site-name"), el("span", undefined, "site-summary"));
+      button.append(el("span", code, "site-code"), label);
+      button.addEventListener("click", () => {
+        elements.site.value = elements.site.value === code ? "" : code;
+        render();
+      });
+      elements["site-grid"].append(button);
+    }
+    for (const input of document.querySelectorAll("[name=scenario]")) {
+      input.addEventListener("change", () => loadScenario(input.value));
+    }
+    elements.query.addEventListener("input", renderDevices);
+    elements.site.addEventListener("change", render);
+    elements.status.addEventListener("change", renderDevices);
+    elements.reset.addEventListener("click", () => {
+      elements.query.value = "";
+      elements.site.value = "";
+      elements.status.value = "";
+      render();
+      elements.query.focus();
+    });
+    loadScenario(document.querySelector("[name=scenario]:checked").value);
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+timestamp_utc,name,ipv6,location,role,status,reachable,latency_ms,probe_error,cpu_percent,memory_percent,disk_percent,simulated
+,Router-HH,2001:db8:8:1010::1,Hamburg,Router / Management VLAN 10,HEALTHY,true,48,NONE,,,,true
+,Client-HH-01,2001:db8:8:1020::10,Hamburg,Client VLAN 20,HEALTHY,true,95,NONE,,,,true
+,Router-HL,2001:db8:8:2010::1,Luebeck,Router / Management VLAN 10,HEALTHY,true,107,NONE,,,,true
+,Client-HL-01,2001:db8:8:2020::10,Luebeck,Client VLAN 20,WARNING,true,166,NONE,,,,true
+,Server-Berlin,2001:db8:8:3030::10,Berlin,Server VLAN 30,HEALTHY,true,136,NONE,31.5,54.2,42,true
+,Server-Muenchen,2001:db8:8:4030::10,Muenchen,Server VLAN 30,WARNING,true,70,NONE,82,68.5,71,true

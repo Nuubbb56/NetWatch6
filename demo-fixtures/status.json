@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "collected_at": null,
+  "simulated": true,
+  "source": "cmd-demo-fixture",
+  "scenario": "Basis",
+  "devices": [
+    {
+      "name": "Router-HH", "ipv6": "2001:db8:8:1010::1", "location": "Hamburg",
+      "role": "Router / Management VLAN 10", "status": "HEALTHY", "reachable": true,
+      "latency_ms": 48, "probe_error": "NONE", "metrics": null
+    },
+    {
+      "name": "Client-HH-01", "ipv6": "2001:db8:8:1020::10", "location": "Hamburg",
+      "role": "Client VLAN 20", "status": "HEALTHY", "reachable": true,
+      "latency_ms": 95, "probe_error": "NONE", "metrics": null
+    },
+    {
+      "name": "Router-HL", "ipv6": "2001:db8:8:2010::1", "location": "Luebeck",
+      "role": "Router / Management VLAN 10", "status": "HEALTHY", "reachable": true,
+      "latency_ms": 107, "probe_error": "NONE", "metrics": null
+    },
+    {
+      "name": "Client-HL-01", "ipv6": "2001:db8:8:2020::10", "location": "Luebeck",
+      "role": "Client VLAN 20", "status": "WARNING", "reachable": true,
+      "latency_ms": 166, "probe_error": "NONE", "metrics": null
+    },
+    {
+      "name": "Server-Berlin", "ipv6": "2001:db8:8:3030::10", "location": "Berlin",
+      "role": "Server VLAN 30", "status": "HEALTHY", "reachable": true,
+      "latency_ms": 136, "probe_error": "NONE",
+      "metrics": { "cpu_percent": 31.5, "memory_percent": 54.2, "disk_percent": 42 }
+    },
+    {
+      "name": "Server-Muenchen", "ipv6": "2001:db8:8:4030::10", "location": "Muenchen",
+      "role": "Server VLAN 30", "status": "WARNING", "reachable": true,
+      "latency_ms": 70, "probe_error": "NONE",
+      "metrics": { "cpu_percent": 82, "memory_percent": 68.5, "disk_percent": 71 }
+    }
+  ]
+}
