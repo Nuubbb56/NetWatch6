@@ -25,6 +25,9 @@
 /reports/
 /demo-release/
 /demo-report/
+/demo-cmd/
+/config/pi_devices.csv
+/NetWatch6.bundle
 __pycache__/
 *.log
 *.tmp

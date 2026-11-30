@@ -4,6 +4,20 @@ NetWatch6 ist ein C++17-Prototyp zur Überwachung einer standortübergreifenden,
 
 Der aktuelle Stand ist direkt nutzbar: NetWatch6 liest eine Geräteliste, validiert IPv6-Literale, prüft Ziele parallel per IPv6-Ping oder reproduzierbarer Simulation, kombiniert die Ergebnisse mit Servermetriken, bewertet den Zustand, speichert den Verlauf und erzeugt ein selbstenthaltenes HTML-Dashboard.
 
+## Projekt im Git öffnen
+
+Der Projektordner `NetWatch6` ist ein lokales Git-Repository. Das daneben abgelegte `NetWatch6.bundle` enthält den Quellstand und die Commit-Historie von `main`. Es lässt sich mit installiertem Git auch offline in einen neuen Ordner klonen. Öffne dafür die Eingabeaufforderung im Ordner, in dem das Bundle liegt:
+
+```cmd
+git clone --branch main NetWatch6.bundle NetWatch6-Git
+cd NetWatch6-Git
+git log --oneline
+```
+
+Im Repository stehen der C++-Quellcode, die Projektunterlagen, die Packet-Tracer-Datei, das interaktive HTML-Dashboard und die CMD-Demo. Die Build-Ausgaben, Messprotokolle und separat ausgelieferte Windows-EXE gehören zum jeweiligen Lauf oder Abgabepaket. Für die Laboreinrichtung gibt es die Pi-Gerätevorlage. Die persönliche Konfiguration `config/pi_devices.csv` bleibt lokal.
+
+Im bereits vorhandenen Projektordner zeigt `git status` die eigenen Änderungen. `git diff` zeigt die noch nicht bereitgestellten Änderungen im Detail. Für die Vorführung der Offline-Demo genügt `demo-cmd.cmd`. Ein Upload zu GitHub oder GitLab ist ein eigener Schritt.
+
 ## Was bereits umgesetzt ist
 
 - C++17 und CMake, ohne verpflichtende Drittbibliothek
@@ -59,6 +73,23 @@ Das Dashboard kann direkt im Browser geöffnet werden. Es lädt keine externen R
 
 Mit `--status-json dashboard/status.json` schreibt NetWatch6 zusätzlich den letzten vollständigen Messzyklus als JSON. Die Datei enthält Schemaversion, UTC-Zeitstempel, Simulationskennzeichen und Messwerte der Geräte. Speichere die Eingabe-CSV im UTF-8-Format. Die separate GitLab-Demo stellt HTML und JSON vorübergehend über HTTP auf der lokalen Loopback-Adresse bereit und überprüft beide Ausgaben. [CI/CD-Dokumentation](docs/07_cicd_pipeline.md)
 
+## CMD-Demo mit Beispieldaten
+
+ZIP entpacken, die Eingabeaufforderung im Ordner **NetWatch6** öffnen und den folgenden Befehl ausführen:
+
+```cmd
+demo-cmd.cmd
+```
+
+Die Demo verwendet CMD-Bordmittel und einen vorbereiteten Beispieldatensatz unter `demo-fixtures/`. Seine sechs Geräte und Serverwerte stammen aus der NetWatch6-Beispielkonfiguration. Die Latenzen entsprechen dem C++-Simulationsmodell. Die Eingabeaufforderung zeigt den Status und die Antwortzeit je Gerät. Pro Start entsteht ein neuer Ordner unter `demo-cmd/` mit:
+
+- `measurements.csv` für alle Messzeilen mit Simulationskennzeichen
+- `status.json` für die Gerätewerte als JSON
+- `dashboard.html` zum Offline-Öffnen und Ausprobieren der Szenarien
+- `netwatch6-demo.log` für das Ablaufprotokoll
+
+CSV und JSON enthalten den vorbereiteten Basiszyklus. In `dashboard.html` können zusätzlich WAN-Ausfall und Serverlast im Browser durchgespielt werden. Die Demo startet weder das C++-Programm noch PowerShell und misst keine aktuellen Netzwerkdaten.
+
 ## Reales IPv6-Netz prüfen
 
 Die Beispieladressen liegen im Dokumentationsbereich `2001:db8::/32` und sind im öffentlichen Netz absichtlich nicht erreichbar. Vor einem realen Lauf müssen die Adressen in `config/devices.csv` zu einem erreichbaren IPv6-Labornetz passen.
@@ -70,6 +101,10 @@ Die Beispieladressen liegen im Dokumentationsbereich `2001:db8::/32` und sind im
 NetWatch6 nutzt das Betriebssystemprogramm `ping` beziehungsweise `PING.EXE`. Die IPv6-Adresse wird vor dem Prozessstart binär geprüft und als einzelnes Argument übergeben. Ein fehlendes oder lokal fehlerhaftes Ping-Werkzeug ergibt `UNKNOWN`, nicht fälschlich `OFFLINE`.
 
 Packet Tracer ist die LF9-Planungs- und Simulationsumgebung. Ein normales Hostprogramm kann Packet-Tracer-Geräte in der Regel nicht direkt pingen. Für die Vorführung daher entweder `--simulate` verwenden oder das gleiche Adresskonzept in einem realen beziehungsweise virtualisierten IPv6-Labornetz aufbauen.
+
+## Raspberry-Pi-Modus
+
+Ein optionaler C++-Build liest echte CPU-, RAM- und Root-Dateisystemwerte von Prometheus Node Exporter auf den angegebenen Raspberry Pis. Der Modus verwendet IPv6 und schreibt Dashboard, CSV, JSON und Log separat. Die [Anleitung für das Pi-Labor](docs/10_raspberry_pi.md) enthält Einrichtung, Build und Start. Der bisherige Standardbuild und die Offline-Demos bleiben separat verfügbar.
 
 ## Konfiguration
 
