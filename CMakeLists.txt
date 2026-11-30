@@ -4,6 +4,7 @@ project(NetWatch6 VERSION 0.1.0 LANGUAGES CXX)
 
 option(NETWATCH6_BUILD_TESTS "Build the automated test suite" ON)
 option(NETWATCH6_WITH_SQLITE "Enable SQLite storage when SQLite3 is available" ON)
+option(NETWATCH6_WITH_PI "Enable Raspberry Pi monitoring via Prometheus Node Exporter" OFF)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -57,6 +58,13 @@ else()
     else()
         message(STATUS "NetWatch6: SQLite storage explicitly disabled")
     endif()
+endif()
+
+if(NETWATCH6_WITH_PI)
+    find_package(CURL 7.85 REQUIRED)
+    target_sources(netwatch6_core PRIVATE src/pi_metrics.cpp src/pi_node_exporter.cpp)
+    target_link_libraries(netwatch6_core PRIVATE CURL::libcurl)
+    target_compile_definitions(netwatch6_core PUBLIC NETWATCH6_WITH_PI)
 endif()
 
 add_executable(netwatch6 src/main.cpp)

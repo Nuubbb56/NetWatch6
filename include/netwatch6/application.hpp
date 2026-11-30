@@ -17,6 +17,7 @@ struct ApplicationOptions {
     std::filesystem::path dashboardPath{"dashboard/index.html"};
     std::filesystem::path logPath{"logs/netwatch6.log"};
     std::optional<std::filesystem::path> statusJsonPath;
+    std::optional<unsigned int> piExporterPort;
     StorageBackend storageBackend{StorageBackend::Csv};
     std::chrono::milliseconds timeout{1500};
     std::chrono::seconds interval{0};

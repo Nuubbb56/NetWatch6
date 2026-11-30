@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <iostream>
 #include <limits>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -33,13 +34,15 @@ void printUsage() {
               << "Optionen:\n"
               << "  --devices DATEI       Geraeteliste (Standard: config/devices.csv)\n"
               << "  --metrics DATEI       Servermetriken als zweite Datenquelle\n"
+              << "  --pi                  Live-Metriken vom Node Exporter auf Raspberry Pis\n"
+              << "  --pi-port N           Node-Exporter-Port fuer --pi (Standard: 9100)\n"
               << "  --csv DATEI           Messungen in CSV speichern (Standard)\n"
               << "  --sqlite DATEI        Messungen in SQLite speichern, falls eingebaut\n"
               << "  --dashboard DATEI     Statisches HTML-Dashboard schreiben\n"
               << "  --no-dashboard        Dashboard-Erzeugung deaktivieren\n"
               << "  --status-json DATEI   Letzten Messzyklus als JSON ausgeben\n"
               << "  --log DATEI           Logdatei festlegen\n"
-              << "  --timeout-ms N        Ping-Zeitlimit 1..60000 ms (Standard: 1500)\n"
+              << "  --timeout-ms N        Zeitlimit je Anfrage 1..60000 ms (Standard: 1500)\n"
               << "  --once                Genau einen Zyklus ausfuehren (Standard)\n"
               << "  --interval N          Alle N Sekunden pruefen; ohne --iterations dauerhaft\n"
               << "  --iterations N        Anzahl Zyklen; 0 bedeutet dauerhaft\n"
@@ -129,6 +132,11 @@ int main(int argc, char* argv[]) {
         bool onceSpecified = false;
         bool devicesSpecified = false;
         bool metricsSpecified = false;
+        bool piMode = false;
+        std::optional<unsigned int> exporterPort;
+        bool storageSpecified = false;
+        bool dashboardSpecified = false;
+        bool logSpecified = false;
 
         for (int index = 1; index < argc; ++index) {
             const std::string argument = argv[index];
@@ -139,6 +147,11 @@ int main(int argc, char* argv[]) {
             if (argument == "--version") {
                 std::cout << "NetWatch6 " << NETWATCH6_VERSION
                           << "\nSQLite: " << (netwatch6::sqliteSupportAvailable() ? "ja" : "nein")
+#ifdef NETWATCH6_WITH_PI
+                          << "\nRaspberry Pi: ja"
+#else
+                          << "\nRaspberry Pi: nein"
+#endif
                           << '\n';
                 return 0;
             }
@@ -149,21 +162,30 @@ int main(int argc, char* argv[]) {
                 options.metricsPath = nextValue(index, argc, argv, argument);
                 options.metricsFileRequired = true;
                 metricsSpecified = true;
+            } else if (argument == "--pi") {
+                piMode = true;
+            } else if (argument == "--pi-port") {
+                exporterPort =
+                    parseUnsigned(nextValue(index, argc, argv, argument), argument, false);
             } else if (argument == "--csv") {
                 options.storageBackend = netwatch6::StorageBackend::Csv;
                 options.storagePath = nextValue(index, argc, argv, argument);
+                storageSpecified = true;
             } else if (argument == "--sqlite") {
                 options.storageBackend = netwatch6::StorageBackend::Sqlite;
                 options.storagePath = nextValue(index, argc, argv, argument);
+                storageSpecified = true;
             } else if (argument == "--dashboard") {
                 options.dashboardPath = nextValue(index, argc, argv, argument);
                 options.dashboardEnabled = true;
+                dashboardSpecified = true;
             } else if (argument == "--no-dashboard") {
                 options.dashboardEnabled = false;
             } else if (argument == "--status-json") {
                 options.statusJsonPath = nextValue(index, argc, argv, argument);
             } else if (argument == "--log") {
                 options.logPath = nextValue(index, argc, argv, argument);
+                logSpecified = true;
             } else if (argument == "--timeout-ms") {
                 options.timeout = std::chrono::milliseconds(
                     parseUnsigned(nextValue(index, argc, argv, argument), argument, false));
@@ -203,6 +225,29 @@ int main(int argc, char* argv[]) {
         }
         if (options.iterations == 0 && options.interval.count() == 0) {
             throw std::invalid_argument("Dauerbetrieb (--iterations 0) erfordert --interval");
+        }
+
+        if (exporterPort && !piMode) {
+            throw std::invalid_argument("--pi-port erfordert --pi");
+        }
+        if (piMode) {
+            if (!devicesSpecified) {
+                throw std::invalid_argument(
+                    "--pi erfordert eine eigene Geraeteliste mit --devices");
+            }
+            options.piExporterPort = exporterPort.value_or(9100);
+            if (!storageSpecified) {
+                options.storagePath = "data/pi-measurements.csv";
+            }
+            if (!dashboardSpecified) {
+                options.dashboardPath = "dashboard/pi.html";
+            }
+            if (!logSpecified) {
+                options.logPath = "logs/netwatch6-pi.log";
+            }
+            if (!options.statusJsonPath) {
+                options.statusJsonPath = "data/pi-status.json";
+            }
         }
 
         if (!devicesSpecified) {

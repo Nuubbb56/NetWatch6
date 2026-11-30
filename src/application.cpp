@@ -17,6 +17,10 @@
 #include "netwatch6/logger.hpp"
 #include "netwatch6/status_json.hpp"
 
+#ifdef NETWATCH6_WITH_PI
+#include "netwatch6/pi_metrics.hpp"
+#endif
+
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -75,6 +79,19 @@ bool samePath(const std::filesystem::path& left, const std::filesystem::path& ri
 } // namespace
 
 void validateApplicationOptions(const ApplicationOptions& options) {
+    if (options.piExporterPort) {
+        if (*options.piExporterPort == 0 || *options.piExporterPort > 65535) {
+            throw std::invalid_argument("Node-Exporter-Port muss zwischen 1 und 65535 liegen");
+        }
+        if (options.simulationMode || options.metricsFileRequired) {
+            throw std::invalid_argument(
+                "--pi kann nicht mit --simulate oder --metrics kombiniert werden");
+        }
+#ifndef NETWATCH6_WITH_PI
+        throw std::invalid_argument(
+            "Pi-Modus fehlt in diesem Build. Mit NETWATCH6_WITH_PI=ON bauen.");
+#endif
+    }
     if (options.timeout.count() <= 0) {
         throw std::invalid_argument("Das Ping-Zeitlimit muss groesser als null sein");
     }
@@ -144,8 +161,10 @@ int Application::run() {
     std::signal(SIGINT, signalHandler);
     std::signal(SIGTERM, signalHandler);
     Logger logger(options_.logPath);
-    logger.info(std::string("NetWatch6 gestartet (") +
-                (options_.simulationMode ? "Simulation" : "realer IPv6-Ping") + ")");
+    const char* mode = options_.piExporterPort
+                           ? "Raspberry Pi / Node Exporter"
+                           : (options_.simulationMode ? "Simulation" : "realer IPv6-Ping");
+    logger.info(std::string("NetWatch6 gestartet (") + mode + ")");
 
     try {
         unsigned int completed = 0;
@@ -199,7 +218,9 @@ Application::IterationResult Application::runIteration() {
         configuredDeviceNames.insert(lowercase(device.name));
     }
     const auto metricsByDevice =
-        ConfigLoader::loadServerMetrics(options_.metricsPath, !options_.metricsFileRequired);
+        options_.piExporterPort
+            ? std::unordered_map<std::string, ServerMetrics>{}
+            : ConfigLoader::loadServerMetrics(options_.metricsPath, !options_.metricsFileRequired);
     for (const auto& entry : metricsByDevice) {
         if (configuredDeviceNames.find(entry.first) == configuredDeviceNames.end()) {
             throw std::runtime_error("Metrikdatei verweist auf ein unbekanntes Geraet: " +
@@ -236,7 +257,17 @@ Application::IterationResult Application::runIteration() {
                         measurement.metrics = metrics->second;
                     }
                     try {
-                        measurement.probe = probe_->probe(device, options_.timeout);
+#ifdef NETWATCH6_WITH_PI
+                        if (options_.piExporterPort) {
+                            auto result =
+                                readPiExporter(device, *options_.piExporterPort, options_.timeout);
+                            measurement.probe = std::move(result.probe);
+                            measurement.metrics = result.metrics;
+                        } else
+#endif
+                        {
+                            measurement.probe = probe_->probe(device, options_.timeout);
+                        }
                     } catch (const std::exception& exception) {
                         measurement.probe = {false, std::nullopt, ProbeError::InternalError,
                                              std::string("Probe-Fehler: ") + exception.what()};

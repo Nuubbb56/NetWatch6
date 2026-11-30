@@ -1,0 +1,3 @@
+name,ipv6,location,role,enabled
+Raspi-01,fd42:6e65:7477:1::10,Pi-Labor,Sensor,false
+Raspi-02,fd42:6e65:7477:1::11,Pi-Labor,Server,false
