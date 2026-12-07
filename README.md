@@ -176,6 +176,10 @@ Beispiel für vier simulierte Zyklen im Abstand von zehn Sekunden:
 .\build\dev\Debug\netwatch6.exe --simulate --interval 10 --iterations 4
 ```
 
+## Zentrale Speicherung in MariaDB
+
+Ein Linux-Monitorserver kann Raspberry Pis und weitere Linux-Server mit Node Exporter über IPv6 abfragen. NetWatch6 schreibt den Messverlauf in CSV. Der optionale C++-Importer `netwatch6-mariadb` übernimmt ihn per Unix-Socket in die lokale MariaDB. Schema, getrennte Datenbankrollen, Auswertungen und der Laborablauf sind in der [MariaDB-Anleitung](docs/11_mariadb_netzwerkspeicherung.md) beschrieben.
+
 ## SQLite optional aktivieren
 
 Unter Debian/Ubuntu genügt vor dem Konfigurieren typischerweise das Entwicklungspaket `libsqlite3-dev`. Unter Windows kann SQLite beispielsweise über vcpkg bereitgestellt und dessen CMake-Toolchain verwendet werden. CMake erkennt SQLite mit `find_package(SQLite3)` automatisch.

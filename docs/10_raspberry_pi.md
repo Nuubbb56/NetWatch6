@@ -46,6 +46,10 @@ Mit `--interval 30` statt `--once` folgen weitere Zyklen mit 30 Sekunden Pause. 
 | `data/pi-status.json` | Letzter vollständiger Zyklus mit `simulated: false` |
 | `logs/netwatch6-pi.log` | Programmablauf |
 
+## Messverlauf zentral speichern
+
+Die Datei `data/pi-measurements.csv` kann der optionale C++-Importer in MariaDB übernehmen. Auf dem Monitorserver laufen dazu die Datenerfassung und die Datenbank. Die Exporter können auf Raspberry Pis und weiteren Linux-Servern laufen. Einrichtung und SQL-Dateien stehen in der [MariaDB-Anleitung](11_mariadb_netzwerkspeicherung.md).
+
 ## Messwerte und Fehler
 
 Pro Pi erfolgen zwei Anfragen mit etwa einer Sekunde Abstand, damit die CPU-Auslastung aus den Änderungen der Zähler berechnet werden kann. RAM nutzt den verfügbaren Speicher. Datenträger nutzt den für normale Benutzer verfügbaren Platz auf `/`. Angezeigt wird die Dauer der zweiten HTTP-Abfrage. Für die Auswertung gelten die vorhandenen NetWatch6-Schwellenwerte.
