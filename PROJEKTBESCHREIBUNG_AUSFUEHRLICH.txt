@@ -311,10 +311,11 @@ Die Dateien .github/workflows/ci.yml und .gitlab-ci.yml beschreiben, wie
 ein Remote-Runner das Repository auscheckt, Abhängigkeiten bereitstellt,
 mit CMake baut und mit CTest prüft. GitHub Actions sieht zusätzlich mehrere
 Betriebssystem-/Buildvarianten, einen CSV-Fallback, einen Container-
-Smoke-Test und eine Formatierungsprüfung vor. GitLab enthält Build, Test
-und Paketierung. Das Dockerfile erzeugt ein Image mit unprivilegiertem
-Simulationslauf. Das ist ein nachvollziehbares, theoretisch ausführbares
-CI-Konzept – ein erfolgreicher Remote-Lauf wurde NICHT nachgewiesen.
+Smoke-Test und eine Formatierungsprüfung vor. GitLab enthält Build, Test,
+Paketierung und simulierte Bereitstellung. Das Dockerfile erzeugt ein
+Image mit unprivilegiertem Simulationslauf. Der erste GitHub-Actions-Lauf
+endete vor den Build- und Testjobs. Die YAML-Korrektur und die Links zum
+aktuellen CI-Stand stehen im lokalen Prüfnachweis.
 
 Lokal wurden Syntax, strenge Compilerwarnungen, Linkbarkeit, Formatierung
 und Skript-/Preset-Parsing geprüft. Die auf diesem Rechner erzeugte finale
@@ -336,15 +337,17 @@ Offen sind insbesondere: SSHv2 mit selbst gewählten reinen Labor-Secrets,
 Banner, Sperrung von Telnet, positive/negative Zugriffstests, die
 abschließenden Router-/Switch-„show“-Ausgaben und gegebenenfalls echte
 Serverdienste. Reale Passwörter gehören weder in den Code noch in
-Screenshots oder geteilte Unterlagen. Die Lehrkraft-/Teamfreigabe des
-Boards und eine Remote-CI-Ausführung sind nicht erfolgt; letzteres ist
-laut Nutzer für diese Schulabgabe nicht zwingend.
+Screenshots oder geteilte Unterlagen. Die Freigabe des ClickUp-Boards an
+das Lehrerteam über Moodle steht noch aus. Laut Team genügt für den
+schulischen CI-Nachweis die theoretische Umsetzbarkeit.
 
 Die Servermetriken werden aus CSV gelesen. Neben dem HTML-Dashboard
 erzeugt --status-json optional einen maschinenlesbaren Status. Der
-vorbereitete GitLab-Demo-Job startet das Paket befristet, liefert beide
-Ausgaben über Loopback aus und prüft drei unterschiedliche Messzyklen.
-Dieser Job ist bisher nicht auf einem Remote-Runner ausgeführt worden.
+GitLab-Demo-Job startet das Paket befristet, liefert beide Ausgaben über
+Loopback aus und prüft drei unterschiedliche Messzyklen. Der GitHub-CSV-Job
+verwendet dasselbe Skript. Ein erfolgreicher Lauf stellt health.jsonl und
+die erzeugten Dateien im Demo-Artefakt bereit. Für den GitLab-Lauf wird
+ein GitLab-Projekt mit Runner benötigt.
 Die verwendeten 2001:db8-Adressen sind Demoadressen. Für ein echtes Netz
 sind freigegebene Präfixe, Zugangsschutz, Betriebsverfahren und eine
 erneute Abnahme erforderlich.

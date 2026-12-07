@@ -12,7 +12,7 @@ Diese Matrix ordnet die Anforderungen aus LF8 und LF9 konkreten Projektartefakte
 | **Extern auszuführen** | Benötigt Teamdaten, Remote-Repository, Packet Tracer, echte/virtuelle Netzgeräte oder Freigabe durch die Lehrkraft. |
 | **Ausstehend** | Weder als fertige Funktion noch als vollständiger Nachweis vorhanden. |
 
-Ein Eintrag „Dokumentiert“ darf bei der Abgabe nicht als praktisch umgesetzt ausgegeben werden. Ein geteiltes Online-Board, personenbezogene Teamzuweisungen und erfolgreiche Remote-CI-Läufe sind derzeit nicht nachgewiesen. Nach Auskunft des Teams genügt für CI in dieser Berufsschulaufgabe ein theoretisch funktionsfähiges Konzept; ein echter Remote-Lauf ist daher **kein offener Pflichtnachweis**. Die Packet-Tracer-Topologie ist inzwischen als echte `.pkt` vorhanden; vier IPv6-Pingreihen wurden erfolgreich geprüft. Sicherheits- und vollständige Gerätestatusnachweise bleiben separat offen.
+Ein Eintrag „Dokumentiert“ darf bei der Abgabe nicht als praktisch umgesetzt ausgegeben werden. Das ClickUp-Board ist angelegt. Die Zuständigkeiten und die Moodle-Freigabe stehen noch aus. Ergebnisse der CI stehen im GitHub-Actions-Protokoll. Nach Auskunft des Teams genügt für CI in dieser Berufsschulaufgabe ein theoretisch funktionsfähiges Konzept; ein echter Remote-Lauf ist daher **kein offener Pflichtnachweis**. Die Packet-Tracer-Topologie ist inzwischen als echte `.pkt` vorhanden; vier IPv6-Pingreihen wurden erfolgreich geprüft. Sicherheits- und vollständige Gerätestatusnachweise bleiben separat offen.
 
 ## 2. LF8 – Softwareprodukt und Datenverarbeitung
 
@@ -38,15 +38,15 @@ Ein Eintrag „Dokumentiert“ darf bei der Abgabe nicht als praktisch umgesetzt
 
 | ID | Priorität | Anforderung | Status | Nachweis / Artefakt | Noch zu tun |
 |---|---|---|---|---|---|
-| LF8-CI-01 | Must | Änderungen von der lokalen Entwicklung automatisiert in die CI-Testumgebung bringen | **Lokal versioniert, CI-Übergabe konfiguriert** | Erstcommit `689aad4`, Push-Trigger in den CI-Dateien und Sequenzdiagramm in `docs/07_cicd_pipeline.md` | Remote und Push sind offen. Laut Nutzer genügt die theoretische CI für die Abgabe. |
-| LF8-CI-02 | Must | CI baut in einer Testumgebung | **Dokumentiert, theoretisch ausführbar** | `.github/workflows/ci.yml` und `.gitlab-ci.yml` | Runner, Trigger und Buildschritte erklären; keinen durchgeführten Remote-Lauf behaupten. |
+| LF8-CI-01 | Must | Änderungen von der lokalen Entwicklung automatisiert in die CI-Testumgebung bringen | **GitHub-Push durchgeführt, CI-Übergabe konfiguriert** | Privates GitHub-Repository, Push-Trigger in den CI-Dateien und Sequenzdiagramm in `docs/07_cicd_pipeline.md` | Für die Vorstellung den Laufstatus in GitHub Actions erläutern. |
+| LF8-CI-02 | Must | CI baut in einer Testumgebung | **Dokumentiert, theoretisch ausführbar** | `.github/workflows/ci.yml` und `.gitlab-ci.yml` | Runner, Trigger und Buildschritte erklären. Build-Ergebnisse stehen in GitHub Actions. |
 | LF8-CI-03 | Must | Unit-Tests automatisch in CI ausführen | **Dokumentiert, theoretisch ausführbar** | `CMakeLists.txt`, `tests/test_main.cpp`, beide CI-Dateien | CTest-Schritt und erwartetes Ergebnis erläutern; lokale Tests gesondert nachweisen. |
 | LF8-CI-04 | Must | Ablauf als Sequenzdiagramm darstellen | **Dokumentiert** | `docs/07_cicd_pipeline.md`, Abschnitt „Ablauf“ | Diagramm rendern und auf die tatsächlich verwendete Plattform zuschneiden. |
 | LF8-CI-05 | Should | Mindestens drei zusätzliche Qualitätssicherungsmaßnahmen | **Konfiguriert** | Compilerwarnungen in CMake, Formatprüfung in GitHub Actions und statische Analyse in GitLab. Lokale Prüfergebnisse in `docs/09_lokaler_pruefnachweis.md`. | CI-Lauf bei Bedarf belegen. |
 | LF8-CI-06 | Should | Integrationstests ausführen | **Implementiert** | Anwendungs-/Persistenz-/Dashboardtests in `tests/test_main.cpp`; Strategie in `docs/03_test_und_qualitaetskonzept.md` | Ergebnisse im Testbericht mit Plattform und Buildoptionen festhalten. |
-| LF8-CI-07 | Could | Änderungen automatisch in eine Zielumgebung bringen | **Für befristete Demo konfiguriert** | GitLab-Kette `build → test → package → deploy_demo` auf dem Standardbranch | Tatsächlicher Remote-Lauf offen. |
-| LF8-CI-08 | Could | Software in einer Produktionsumgebung bereitstellen | **Befristete Demo konfiguriert** | Separater Demo-Job installiert aus dem Paket und startet die Anwendung im Runner. | Ausführung der Demo belegen. Keine reale Produktionsumgebung vorhanden. |
-| LF8-CI-09 | Could | Produktionsumgebung überwachen | **Demo-Monitoring implementiert** | `scripts/monitor-demo.py` prüft wiederholt HTTP, Aktualität des JSON-Status und HTML-Dashboard. | `health.jsonl` entsteht bei der Ausführung auf einem freigegebenen Runner. |
+| LF8-CI-07 | Could | Änderungen automatisch in eine Zielumgebung bringen | **Für befristete Demo konfiguriert** | GitLab-Kette `build → test → package → deploy_demo` auf dem Standardbranch | Derselbe Paketablauf ist auch im GitHub-CSV-Job konfiguriert. Ein GitLab-Lauf setzt ein GitLab-Projekt mit Runner voraus. |
+| LF8-CI-08 | Could | Software in einer Produktionsumgebung bereitstellen | **Befristete Demo konfiguriert** | Separater Demo-Job installiert aus dem Paket und startet die Anwendung im Runner. | In der Vorführung das Demo-Artefakt aus dem CI-Lauf zeigen. |
+| LF8-CI-09 | Could | Produktionsumgebung überwachen | **Demo-Monitoring implementiert** | `scripts/monitor-demo.py` prüft wiederholt HTTP, Aktualität des JSON-Status und HTML-Dashboard. | Das Demo-Artefakt enthält `health.jsonl` mit drei frischen Messzyklen bei erfolgreichem Lauf. |
 
 ## 4. LF8 – Projektorganisation und Vorgehensmodell
 
@@ -155,4 +155,4 @@ Die LF9-Planung wurde am 30.09.2026 in einer echten Packet-Tracer-Datei teilweis
 
 ## 9. Derzeit offene Abgabenachweise auf einen Blick
 
-Im Teamprozess fehlen die formale Scrum-Rollenverteilung, die Bestätigung der vorgeschlagenen Aufgabenverantwortung, die Freigabe des Boards in Moodle und ein gemeinsamer Retro- oder Planungsnachweis. Ein erfolgreicher Lauf der neuen C++-Version und der GitLab-Demo ist offen. Laut Nutzer genügt für die Abgabe die theoretisch ausführbare CI. Die LF9-Sicherheits- und Gerätenachweise stehen separat in Abschnitt 6.
+Im Teamprozess fehlen die formale Scrum-Rollenverteilung, die Bestätigung der vorgeschlagenen Aufgabenverantwortung, die Freigabe des Boards in Moodle und ein gemeinsamer Retro- oder Planungsnachweis. Der lokale C++-Testlauf bleibt wegen der Windows-Ausführungssperre offen. Der GitLab-Job benötigt ein eigenes Projekt mit Runner. Der aktuelle GitHub-CI-Stand ist in `docs/09_lokaler_pruefnachweis.md` verlinkt. Laut Nutzer genügt für die Abgabe die theoretisch ausführbare CI. Die LF9-Sicherheits- und Gerätenachweise stehen separat in Abschnitt 6.

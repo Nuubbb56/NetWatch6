@@ -65,7 +65,8 @@ jobs:
       - name: SQLite-Unterstuetzung unter Linux nachweisen
         if: runner.os == 'Linux'
         shell: bash
-        run: ./build/netwatch6 --version | grep 'SQLite: ja'
+        run: |
+          ./build/netwatch6 --version | grep 'SQLite: ja'
 
       - name: SQLite-Unterstuetzung unter Windows nachweisen
         if: runner.os == 'Windows'
@@ -100,6 +101,23 @@ jobs:
           cmake --build build-csv --parallel
           ctest --test-dir build-csv --output-on-failure
           ./build-csv/netwatch6 --version | grep 'SQLite: nein'
+
+      - name: Simulierte Bereitstellung aus dem Linux-Paket prüfen
+        shell: bash
+        run: |
+          cmake --install build-csv --prefix "$PWD/stage/netwatch6"
+          mkdir -p dist
+          tar -C stage -czf dist/netwatch6-demo-linux-x86_64.tar.gz netwatch6
+          python3 scripts/monitor-demo.py --archive dist/netwatch6-demo-linux-x86_64.tar.gz demo-report
+
+      - name: Demo-Prüfbericht sichern
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: netwatch6-demo-report
+          path: demo-report/
+          if-no-files-found: warn
+          retention-days: 30
 
   container:
     name: Docker / Simulations-Smoke-Test

@@ -5,22 +5,24 @@
 Die Pipeline stellt sicher, dass NetWatch6 auf Linux und Windows reproduzierbar konfiguriert,
 gebaut und getestet werden kann. GitHub Actions und GitLab CI bilden denselben Kernablauf ab:
 
-**Schulischer Nachweisstand:** Die Dateien beschreiben eine technisch ausführbare Pipeline.
-Ein Remote-Repository und ein tatsächlicher Remote-CI-Lauf wurden bisher nicht eingerichtet.
-Nach Rückmeldung des Nutzers akzeptiert die Berufsschule für diese Aufgabe die theoretische
-Umsetzbarkeit; ein grünes Remote-Protokoll wird daher nicht als bereits vorhandener Nachweis
-ausgegeben.
+**Schulischer Nachweisstand (07.12.2026):** Der Quellcode liegt im privaten
+[GitHub-Repository](https://github.com/Nuubbb56/NetWatch6). Der
+[erste Actions-Lauf](https://github.com/Nuubbb56/NetWatch6/actions/runs/46421891591)
+endete vor dem Start der Build- und Testjobs. Die YAML-Schreibweise des Linux-SQLite-Schritts
+wurde korrigiert. Der aktuelle Laufstatus ist unter
+[GitHub Actions](https://github.com/Nuubbb56/NetWatch6/actions) einsehbar.
+Laut Rückmeldung zur Schulaufgabe genügt die theoretische Umsetzbarkeit der CI.
 
 1. CMake konfiguriert das C++17-Projekt.
 2. Der Build erzeugt `netwatch6` und – bei aktivierten Tests – `netwatch6_tests`.
 3. CTest führt die registrierten Tests aus und gibt Fehlerausgaben vollständig aus.
-4. GitLab CI soll zusätzlich ein portables CSV-only-Archiv erzeugen. Der SQLite-fähige Build wird vor dem Paketjob mit CTest geprüft.
-5. GitHub Actions baut das Dockerfile und führt den unprivilegierten Simulationsstart aus.
+4. GitLab CI erzeugt nach dem Test ein portables CSV-only-Archiv und reicht es an den Demo-Job weiter.
+5. GitHub Actions baut und startet den unprivilegierten Docker-Container. Der CSV-Fallback-Job
+   prüft außerdem die simulierte Bereitstellung aus einem portablen Paket mit demselben Demo-Skript.
 
-GitLab ist für die optionale Produktionsdemo vorgesehen, weil der vorhandene Paketjob das
-geprüfte Archiv bereits für einen separaten Job bereitstellt. Die Demo läuft befristet im
-Runner und verwendet Simulationsdaten. Eine Ausführung auf einem Remote-Runner oder
-einem realen Netzwerksensor ist bisher nicht nachgewiesen.
+Die Bereitstellung läuft befristet innerhalb des jeweiligen CI-Runners und verwendet
+Simulationsdaten. Der GitLab-Job ist für den Standardbranch konfiguriert. Für einen
+GitLab-Lauf benötigt das Team ein GitLab-Projekt mit einem geeigneten Runner.
 
 ## Ablauf
 
@@ -111,9 +113,9 @@ ausführliche CTest-Lauf normalerweise unter `build/Testing/Temporary/LastTest.l
 
 GitLab bewahrt die CTest-Dateien aus `build/Testing/Temporary` sieben Tage und das erstellte
 Paket 30 Tage auf. GitHub verwendet für Jobprotokolle die im Repository konfigurierte
-Aufbewahrungsdauer; die Workflow-Datei lädt derzeit keine Binärartefakte hoch. Laufzeitdaten
-von NetWatch6, etwa Messwerte oder `logs/netwatch6.log`, sind keine CI-Artefakte und werden von
-den Pipelines nicht gesammelt.
+Aufbewahrungsdauer. Beide Pipelines sichern die simulierten Messwerte, das Log und den
+Monitoringbericht aus `demo-report/` für 30 Tage. Der Bericht enthält ausschließlich
+Ausgaben des Simulationslaufs.
 
 Protokolle dürfen keine Tokens, Zugangsdaten, vollständigen privaten IPv6-Inventare oder
 sonstige sensible Konfigurationswerte enthalten. Vor einer späteren zentralen Übertragung sind
@@ -154,8 +156,10 @@ Build. Format- und Analysefehler sollten trotzdem vor dem Merge bereinigt werden
 Die Workflow-Datei `.github/workflows/ci.yml` reagiert auf Pushes, Pull Requests und manuelle
 Starts. Eine Matrix prüft beide Betriebssysteme jeweils als Debug- und Release-Build. Linux
 installiert SQLite und weist die aktivierte Funktion sowie den bedingten SQLite-Test nach. Ein
-eigener CSV-Fallback-Job baut mit explizit deaktiviertem SQLite. Ein
-Fehler in einer Matrixvariante bricht die anderen Varianten nicht vorzeitig ab; dadurch bleibt
+eigener CSV-Fallback-Job baut mit explizit deaktiviertem SQLite, führt CTest aus, packt den
+Installationsbaum und startet daraus die Demo. Den Bericht speichert der Job als
+`netwatch6-demo-report`. Ein Fehler in einer Matrixvariante bricht die anderen Varianten
+nicht vorzeitig ab; dadurch bleibt
 sichtbar, ob ein Problem nur eine bestimmte Plattform betrifft.
 
 Empfohlene Repository-Einstellungen:
@@ -212,12 +216,26 @@ nicht durch den Standardcontainer aktiviert.
 
 ### Befristete Produktionsdemo
 
-Auf dem Standardbranch übernimmt `deploy_demo` das Archiv aus `package`. Der Job extrahiert die installierte Anwendung in ein eigenes Verzeichnis und startet sie mit Simulationsdaten. `scripts/monitor-demo.py` stellt die beiden erzeugten Dateien auf einer dynamischen Loopback-Adresse bereit. Während des Laufs prüft das Skript drei unterschiedliche Messzyklen auf eine aktuelle JSON-Antwort, die erwartete Schemaversion, mindestens ein Gerät und ein verfügbares HTML-Dashboard. Scheitert die Prüfung, schlägt der Job fehl. Bereitstellung und HTTP-Server enden mit dem Lauf.
+Auf dem Standardbranch übernimmt `deploy_demo` das Archiv aus `package`. Das Skript
+`scripts/monitor-demo.py --archive` entpackt die installierte Anwendung in ein temporäres
+Verzeichnis und startet sie mit Simulationsdaten. Ein Python-HTTP-Server liefert Dashboard
+und Status auf einer dynamischen Loopback-Adresse aus. Das Skript prüft drei unterschiedliche
+Messzyklen auf aktuelle JSON-Daten, Schemaversion 1, mindestens ein Gerät sowie eine abrufbare
+HTML-Ausgabe. Bei einem Fehler endet der Job mit einem Fehlerstatus. Der HTTP-Server und die
+temporär entpackte Installation werden beim Beenden aufgeräumt.
 
-Bei erfolgreicher Ausführung enthält `demo-report/` die Prüfzeilen in `health.jsonl`, Messhistorie, Anwendungslog und beide Ausgaben. Das Skript kann auch auf einem freigegebenen Linux-Rechner mit Python 3 und einer via CMake installierten Anwendung gestartet werden.
+Der GitLab-Job veröffentlicht `netwatch6-demo-report-<Commit>`. Das Verzeichnis enthält
+`health.jsonl`, `dashboard/index.html`, `dashboard/status.json`, `data/measurements.csv`
+und `logs/netwatch6.log`. Drei Zeilen mit `"result": "ok"` in `health.jsonl` belegen drei
+frische Messzyklen. Der GitHub-CSV-Job verwendet denselben Ablauf und veröffentlicht
+`netwatch6-demo-report`.
+
+Für die Vorführung kann derselbe Ablauf mit dem Paket aus `dist/` auf einem freigegebenen
+Linux-Rechner ausgeführt werden. Der Archivmodus benötigt Python mit TAR-Extraktionsfiltern
+(ab Python 3.11.4 oder entsprechender Sicherheitsaktualisierung).
 
 ```sh
-python3 scripts/monitor-demo.py /pfad/zur/installation/bin/netwatch6 demo-report
+python3 scripts/monitor-demo.py --archive dist/netwatch6-demo-linux-x86_64.tar.gz demo-report
 ```
 
 GitLab referenziert den Lauf als befristete Umgebung `demo-produktion`. Die beim Test verwendete HTTP-Adresse ist nur innerhalb des Runners erreichbar. Die Weitergabe des Pakets folgt dem [GitLab-Artefaktmodell](https://docs.gitlab.com/ci/jobs/job_artifacts/) und die Umgebung verwendet [GitLabs Deployment-Konfiguration](https://docs.gitlab.com/ci/environments/).

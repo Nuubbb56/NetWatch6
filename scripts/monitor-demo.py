@@ -7,6 +7,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import subprocess
+import tarfile
+from tempfile import TemporaryDirectory
 from threading import Thread
 from time import monotonic, sleep
 from urllib.error import HTTPError, URLError
@@ -95,9 +97,23 @@ def run_demo(executable, output):
             thread.join()
 
 
+def deploy_demo(archive, output):
+    with TemporaryDirectory(prefix="netwatch6-demo-") as deployment:
+        with tarfile.open(archive, "r:gz") as package:
+            package.extractall(deployment, filter="data")
+        executable = Path(deployment) / "netwatch6" / "bin" / "netwatch6"
+        run_demo(executable.resolve(strict=True), output)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("executable", type=Path)
-    parser.add_argument("output", type=Path)
+    parser.add_argument("--archive", action="store_true", help="deploy a NetWatch6 Linux tar.gz package")
+    parser.add_argument("source", type=Path, help="installed executable or package with --archive")
+    parser.add_argument("output", type=Path, help="new directory for the monitoring report")
     args = parser.parse_args()
-    run_demo(args.executable.resolve(strict=True), args.output.resolve())
+    source = args.source.resolve(strict=True)
+    output = args.output.resolve()
+    if args.archive:
+        deploy_demo(source, output)
+    else:
+        run_demo(source, output)

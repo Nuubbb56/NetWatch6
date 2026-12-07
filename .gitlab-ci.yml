@@ -104,10 +104,12 @@ deploy_demo:
     - apt-get update
     - apt-get install -y --no-install-recommends python3
   script:
-    - mkdir -p demo-release
-    - tar -xzf "dist/netwatch6-$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA-linux-x86_64.tar.gz" -C demo-release
-    - python3 scripts/monitor-demo.py demo-release/netwatch6/bin/netwatch6 demo-report
+    - >-
+      python3 scripts/monitor-demo.py --archive
+      "dist/netwatch6-$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA-linux-x86_64.tar.gz"
+      demo-report
   artifacts:
+    name: "netwatch6-demo-report-${CI_COMMIT_SHORT_SHA}"
     when: always
     expire_in: 30 days
     paths:

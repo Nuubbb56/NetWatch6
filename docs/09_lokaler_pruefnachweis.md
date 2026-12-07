@@ -30,11 +30,9 @@ auch außerhalb der Dateisystem-Sandbox. Der **aktuelle** gehärtete Stand hat d
 keinen behaupteten 11/11-Lauf. Ein früherer, noch nicht alle Härtungsänderungen enthaltender
 Stand bestand 11/11 Tests; dieser ältere Lauf ersetzt keinen finalen Nachweis.
 
-Die vorbereiteten GitHub- und GitLab-Pipelines sind auf frischen Runnern ausführbar, wurden
-aber bisher nicht remote gestartet. Nach Aussage des Nutzers genügt der Berufsschule die
-theoretische CI-Umsetzbarkeit. Ein zusätzlicher praktischer Testnachweis kann auf einem Rechner
-erbracht werden, auf dem lokal gebaute C++-Programme erlaubt sind; im CSV-Build wären 11/11
-und im SQLite-Build 12/12 Tests zu erwarten, aber diese Ergebnisse werden hier nicht behauptet.
+Zum Stand vom 25.09.2026 lagen die GitHub- und GitLab-Konfigurationen vor. Nach Aussage
+des Nutzers genügt der Berufsschule für die CI die theoretische Umsetzbarkeit. Der Stand
+auf GitHub ist im Abschnitt „Ergänzung vom 07.12.2026“ dokumentiert.
 
 ## Reproduktionsbefehle
 
@@ -61,4 +59,15 @@ ein Packet-Tracer-Test und ein realer IPv6-Labortest sind getrennte Abgabenachwe
 - `clang-format --dry-run --Werror` lief für `include/`, `src/` und `tests/` erfolgreich.
 - `clang-tidy` führte die `clang-analyzer-*`-Prüfungen für `application.cpp`, `dashboard.cpp` und `status_json.cpp` erfolgreich aus.
 - `python -m py_compile scripts/monitor-demo.py` bestätigte die Syntax des Demo-Skripts.
-- Der Start des neu erstellten Testprogramms meldete erneut **„Zugriff verweigert“**. Ein Testlauf des neuen Builds und ein GitLab-Demo-Lauf sind weiterhin offen.
+- Der Start des neu erstellten Testprogramms meldete erneut **„Zugriff verweigert“**.
+
+## Ergänzung vom 07.12.2026
+
+- Der [erste GitHub-Actions-Lauf](https://github.com/Nuubbb56/NetWatch6/actions/runs/46421891591)
+  endete ohne Build- oder Testjobs. Der Linux-SQLite-Befehl ist jetzt als YAML-Block formuliert.
+  Der Ergebnisstand der neuen Builds steht in [GitHub Actions](https://github.com/Nuubbb56/NetWatch6/actions).
+- Der GitLab-Job `deploy_demo` übernimmt das portabel installierte Paket aus `package`.
+  Der GitHub-CSV-Job führt die gleiche Paket-Demo aus. Ein vollständiger Lauf liefert die
+  drei HTTP-Prüfzeilen in `demo-report/health.jsonl` und die erzeugten Dateien.
+- Die Windows-Ausführungssperre gilt weiterhin für den lokalen finalen C++-Testlauf.
+  Der Aufruf des GitLab-Jobs setzt ein GitLab-Projekt und einen Runner voraus.
