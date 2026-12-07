@@ -78,10 +78,10 @@ package:
     - test -x stage/netwatch6/bin/netwatch6
     - mkdir -p smoke
     - >-
-      cd smoke &&
+      (cd smoke &&
       "$CI_PROJECT_DIR/stage/netwatch6/bin/netwatch6"
       --simulate --once --no-dashboard
-      --csv measurements.csv --log netwatch6.log
+      --csv measurements.csv --log netwatch6.log)
     - tar -C stage -czf "dist/netwatch6-${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHORT_SHA}-linux-x86_64.tar.gz" netwatch6
   artifacts:
     name: "netwatch6-package-${CI_COMMIT_SHORT_SHA}"
