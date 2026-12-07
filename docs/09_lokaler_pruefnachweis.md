@@ -66,8 +66,14 @@ ein Packet-Tracer-Test und ein realer IPv6-Labortest sind getrennte Abgabenachwe
 - Der [erste GitHub-Actions-Lauf](https://github.com/Nuubbb56/NetWatch6/actions/runs/46421891591)
   endete ohne Build- oder Testjobs. Der Linux-SQLite-Befehl ist jetzt als YAML-Block formuliert.
   Der Ergebnisstand der neuen Builds steht in [GitHub Actions](https://github.com/Nuubbb56/NetWatch6/actions).
+- Im [GitHub-Lauf Nr. 2](https://github.com/Nuubbb56/NetWatch6/actions/runs/47788336160)
+  bestanden Ubuntu Debug, Ubuntu Release, CSV-only und der Docker-Simulationsstart ihre
+  Laufprüfungen. Der Windows-Workflow wurde anschließend korrigiert, weil der PowerShell-Ausdruck
+  die anderen Zeilen der Versionsausgabe als fehlgeschlagenen SQLite-Nachweis gewertet hatte.
 - Der GitLab-Job `deploy_demo` übernimmt das portabel installierte Paket aus `package`.
-  Der GitHub-CSV-Job führt die gleiche Paket-Demo aus. Ein vollständiger Lauf liefert die
-  drei HTTP-Prüfzeilen in `demo-report/health.jsonl` und die erzeugten Dateien.
+  Der GitHub-CSV-Job führte dieselbe Paket-Demo erfolgreich aus. Der
+  [Demo-Prüfbericht](https://github.com/Nuubbb56/NetWatch6/actions/runs/47788336160/artifacts/16046052410)
+  enthält drei erfolgreiche HTTP-Prüfungen mit je sechs simulierten Geräten sowie Dashboard,
+  Status-JSON, Messhistorie und Laufzeitlog.
 - Die Windows-Ausführungssperre gilt weiterhin für den lokalen finalen C++-Testlauf.
   Der Aufruf des GitLab-Jobs setzt ein GitLab-Projekt und einen Runner voraus.
