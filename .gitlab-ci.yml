@@ -91,6 +91,7 @@ package:
 
 deploy_demo:
   stage: deploy
+  image: python:3.12-slim-bookworm
   needs:
     - job: package
       artifacts: true
@@ -102,7 +103,7 @@ deploy_demo:
     auto_stop_in: 1 hour
   before_script:
     - apt-get update
-    - apt-get install -y --no-install-recommends python3
+    - apt-get install -y --no-install-recommends libstdc++6
   script:
     - >-
       python3 scripts/monitor-demo.py --archive

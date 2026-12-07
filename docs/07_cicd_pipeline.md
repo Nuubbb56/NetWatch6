@@ -172,7 +172,10 @@ Empfohlene Repository-Einstellungen:
 
 ## GitLab CI
 
-Die Datei `.gitlab-ci.yml` verwendet die Stufen `quality`, `build`, `test`, `package` und `deploy`. Der Build-Ordner
+Die Datei `.gitlab-ci.yml` verwendet die Stufen `quality`, `build`, `test`, `package` und `deploy`.
+Build und Paketierung verwenden Debian Bookworm. Der Demo-Job verwendet
+`python:3.12-slim-bookworm` mit der C++-Laufzeitbibliothek `libstdc++6`.
+Damit passt die Basis zum Linux-Paket und der Python-Archivfilter ist verfügbar. Der Build-Ordner
 wird als kurzlebiges Artefakt an die Folgestufen übergeben. Die Testprotokolle bleiben auch bei
 einem Fehler sieben Tage verfügbar. Bei Erfolg erzeugt die Package-Stufe ein Archiv unter
 `dist/`; es bleibt 30 Tage abrufbar. Vor dem Packen startet ein Smoke-Test die installierte
