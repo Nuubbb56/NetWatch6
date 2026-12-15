@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111a24">
+  <title>NetWatch6 · Leistung</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #101821;
+      --panel: #151f2b;
+      --line: #2a3848;
+      --text: #edf4fc;
+      --muted: #a7b9cc;
+      --accent: #60e7cf;
+      --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 290px;
+      min-height: 100vh;
+      font: 15px/1.5 system-ui, sans-serif;
+      color: var(--text);
+      background: var(--background);
+    }
+    h1, h2, p, dl, dd { margin: 0; }
+    h1, h2 { line-height: 1.15; }
+    button, input { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    button:focus-visible, input:focus-visible, canvas:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+    .masthead {
+      min-height: 72px;
+      padding: 14px max(24px, calc((100% - 1488px) / 2));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+      background: #141d28;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border: 1px solid #337161;
+      border-radius: 9px;
+      color: var(--accent);
+      background: #1d383d;
+      font: 700 20px/1 var(--mono);
+    }
+    .wordmark { font-weight: 720; font-size: 19px; letter-spacing: -.025em; }
+    .wordmark span { color: var(--accent); }
+    .connection { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+    .connection small { color: var(--muted); font: 12px var(--mono); }
+    .connection p { font-size: 13px; font-weight: 650; }
+    .signal {
+      width: 8px;
+      height: 8px;
+      border-radius: 100%;
+      background: #d7ae64;
+      box-shadow: 0 0 0 4px #d7ae641c;
+    }
+    .signal[data-state="ok"] { background: var(--accent); box-shadow: 0 0 0 4px #60e7cf1c; }
+    .signal[data-state="error"] { background: #fb939b; box-shadow: 0 0 0 4px #fb939b1c; }
+    .layout {
+      max-width: 1536px;
+      margin: 0 auto;
+      padding: 30px 24px 36px;
+      display: grid;
+      grid-template-columns: minmax(230px, 276px) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .rail { display: grid; gap: 25px; min-width: 0; }
+    .rail-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0 0 9px 2px;
+    }
+    .rail-heading h2 { font-size: 15px; font-weight: 700; }
+    .rail-heading span { font-size: 12px; color: var(--muted); }
+    .stack { display: grid; gap: 6px; }
+    .device, .metric {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--panel);
+      text-align: left;
+    }
+    .device { padding: 10px 12px; }
+    .device[aria-pressed="true"], .metric[aria-pressed="true"] {
+      border-color: #47887e;
+      background: #1c3038;
+    }
+    .device:hover, .metric:hover { background: #223141; }
+    .device strong, .device small { display: block; overflow-wrap: anywhere; }
+    .device strong { font-family: var(--mono); font-size: 13px; }
+    .device small { font-size: 12px; color: var(--muted); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #8799ad; }
+    [data-health="Online"] .dot { background: #65e0bc; }
+    [data-health="Warnung"] .dot { background: #ffd17a; }
+    [data-health="Offline"] .dot, [data-health="Kritisch"] .dot { background: #fb939b; }
+    .metric { padding: 9px 12px; }
+    .metric strong { display: block; font-size: 13px; font-weight: 630; }
+    .metric-value { color: var(--metric-color); font: 600 17px/1.5 var(--mono); }
+    .mini {
+      display: block;
+      width: 74px;
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: #111b26;
+    }
+    .search {
+      display: block;
+      color: var(--text);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      width: 100%;
+      padding: 7px 10px;
+      margin-bottom: 7px;
+    }
+    [hidden] { display: none !important; }
+    .workspace { min-width: 0; display: grid; gap: 15px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 15px; }
+    .chart-panel { min-width: 0; padding: 22px 24px 24px; }
+    .chart-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+    .chart-header h1 { font-size: clamp(25px, 3.8vw, 42px); letter-spacing: -.045em; }
+    .chart-header p { color: var(--muted); margin-top: 5px; font-size: 13px; overflow-wrap: anywhere; }
+    .ranges {
+      display: flex;
+      gap: 3px;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #121b26;
+    }
+    .ranges button {
+      border: 0;
+      border-radius: 6px;
+      padding: 5px 10px;
+      color: var(--muted);
+      background: transparent;
+      font: 600 13px/1.4 system-ui, sans-serif;
+    }
+    .ranges button[aria-pressed="true"] { color: var(--accent); background: #253e47; }
+    .chart-wrap { position: relative; margin: 18px 0 6px; }
+    .chart {
+      display: block;
+      width: 100%;
+      height: clamp(230px, 48vh, 465px);
+      border-radius: 8px;
+      background: #111a24;
+    }
+    .chart-note {
+      position: absolute;
+      inset: 20px 56px 33px 16px;
+      display: grid;
+      place-items: center;
+      padding: 10px;
+      color: var(--muted);
+      text-align: center;
+      pointer-events: none;
+    }
+    .tooltip {
+      position: absolute;
+      z-index: 1;
+      min-width: 98px;
+      border: 1px solid #53667c;
+      background: #1e2d3f;
+      border-radius: 7px;
+      box-shadow: 0 8px 22px #0005;
+      padding: 5px 10px;
+      font: 12px/1.55 var(--mono);
+      white-space: pre-line;
+      pointer-events: none;
+    }
+    .chart-summary { padding-top: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .chart-summary div { padding: 0 2px; min-width: 0; }
+    .chart-summary dt, .details dt { color: var(--muted); font-size: 12px; }
+    .chart-summary dd {
+      color: var(--active-color, var(--accent));
+      font: 620 clamp(18px, 3.2vw, 31px)/1.4 var(--mono);
+      overflow-wrap: anywhere;
+      letter-spacing: -.06em;
+    }
+    .details {
+      display: grid;
+      grid-template-columns: minmax(0, .7fr) minmax(0, 1.25fr) minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: 12px 20px;
+      padding: 14px 24px;
+    }
+    .details dd { overflow-wrap: anywhere; font-size: 13px; margin-top: 2px; }
+    .details dd.mono { font-family: var(--mono); font-size: 12px; }
+    .probe-detail { grid-column: 1 / -1; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .empty-devices { color: var(--muted); padding: 6px 2px; }
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: minmax(172px, 210px) minmax(0, 1fr); gap: 16px; }
+      .chart-panel { padding: 16px; }
+      .details { padding: 12px 16px; grid-template-columns: 1fr 1fr; }
+      .mini { width: 56px; }
+    }
+    @media (max-width: 650px) {
+      .masthead { padding: 10px 14px; }
+      .layout { grid-template-columns: 1fr; padding: 15px 12px 24px; gap: 14px; }
+      .rail { gap: 12px; }
+      #device-list { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
+      #metric-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .device, .metric { gap: 7px; padding: 7px 8px; }
+      .metric-value { font-size: 15px; }
+      .chart-header h1 { font-size: 28px; }
+      .chart { height: 270px; }
+    }
+    @media (max-width: 345px) {
+      .mini { width: 38px; }
+      .chart-summary dd { font-size: 17px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">6</span>
+      <p class="wordmark">NetWatch<span>6</span> Leistung</p>
+    </div>
+    <div class="connection" role="status">
+      <span id="signal" class="signal" aria-hidden="true"></span>
+      <p id="connection-text">Verbinde …</p>
+      <small id="refresh-time"></small>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="rail" aria-label="Geräte und Messgrößen">
+      <section>
+        <div class="rail-heading">
+          <h2>Geräte</h2>
+          <span id="online-count"></span>
+        </div>
+        <input id="device-search" class="search" type="search" aria-label="Geräte filtern" placeholder="Geräte filtern" hidden>
+        <div id="device-list" class="stack" role="group" aria-label="Gerät auswählen"></div>
+        <p id="empty-devices" class="empty-devices">Warte auf Messdaten …</p>
+      </section>
+      <section>
+        <div class="rail-heading"><h2>Messgrößen</h2></div>
+        <div id="metric-list" class="stack" role="group" aria-label="Messgröße auswählen"></div>
+      </section>
+    </aside>
+
+    <section class="workspace" aria-label="Zeitverlauf und Gerätedaten">
+      <div id="chart-panel" class="panel chart-panel">
+        <header class="chart-header">
+          <div>
+            <h1 id="metric-title">CPU-Auslastung</h1>
+            <p id="chart-device">Kein Gerät ausgewählt</p>
+          </div>
+          <div id="ranges" class="ranges" role="group" aria-label="Zeitraum">
+            <button type="button" value="5" aria-pressed="true">5 Min.</button>
+            <button type="button" value="15" aria-pressed="false">15 Min.</button>
+            <button type="button" value="60" aria-pressed="false">1 Std.</button>
+          </div>
+        </header>
+        <div class="chart-wrap">
+          <canvas id="chart" class="chart" role="img" aria-label="Zeitdiagramm ohne Messwerte"></canvas>
+          <p id="chart-note" class="chart-note">Warte auf Messdaten …</p>
+          <div id="tooltip" class="tooltip" aria-hidden="true" hidden></div>
+        </div>
+        <dl class="chart-summary">
+          <div><dt>Letzter Wert</dt><dd id="stat-current">–</dd></div>
+          <div><dt>Durchschnitt im Zeitraum</dt><dd id="stat-average">–</dd></div>
+          <div><dt>Maximum im Zeitraum</dt><dd id="stat-max">–</dd></div>
+        </dl>
+      </div>
+      <div class="panel">
+        <dl class="details">
+          <div><dt>Status</dt><dd id="detail-status">–</dd></div>
+          <div><dt>Messquelle</dt><dd id="detail-source">–</dd></div>
+          <div><dt>IPv6-Adresse</dt><dd id="detail-ip" class="mono">–</dd></div>
+          <div><dt>Letzte Messung</dt><dd id="detail-time" class="mono">–</dd></div>
+          <div id="probe-details" class="probe-detail" hidden><dt>Messhinweis</dt><dd id="detail-probe"></dd></div>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    // Install this file as the index beside live-status.json. Local file mode is a labeled design preview.
+    const preview = location.protocol === "file:";
+    const refreshMs = 10_000;
+    const staleMs = 120_000;
+    const hourMs = 3_600_000;
+    const maxGapMs = 75_000;
+    const storageKey = "netwatch6.performance.v1";
+    const metrics = {
+      cpu: {label: "CPU", title: "CPU-Auslastung", field: "cpu_percent", unit: "%", color: "#59e2ce", limit: 100},
+      memory: {label: "Arbeitsspeicher", title: "Arbeitsspeicher", field: "memory_percent", unit: "%", color: "#91b8ff", limit: 100},
+      disk: {label: "Datenträger", title: "Datenträgerbelegung", field: "disk_percent", unit: "%", color: "#e5ba77", limit: 100},
+      latency: {label: "Antwortzeit", title: "Antwortzeit", field: "latency_ms", unit: "ms", color: "#d5a5fd"}
+    };
+    const number = new Intl.NumberFormat("de-DE", {maximumFractionDigits: 1});
+    const shortClock = new Intl.DateTimeFormat("de-DE", {hour: "2-digit", minute: "2-digit"});
+    const clock = new Intl.DateTimeFormat("de-DE", {hour: "2-digit", minute: "2-digit", second: "2-digit"});
+    const fullClock = new Intl.DateTimeFormat("de-DE", {
+      day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit"
+    });
+    const ui = Object.fromEntries([...document.querySelectorAll("[id]")].map(el => [el.id, el]));
+    const lines = new Map();
+    const metricButtons = new Map();
+    let devices = [];
+    let selectedDevice = "";
+    let selectedMetric = "cpu";
+    let range = 5;
+    let lastRefresh = null;
+    let connection = preview ? "preview" : "connecting";
+    let graph = null;
+    let pointer = null;
+
+    function parseTime(value) {
+      if (typeof value !== "string" || !value) return null;
+      const iso = value.replace(" ", "T");
+      const time = Date.parse(/(?:Z|[+-]\d{2}:\d{2})$/i.test(iso) ? iso : iso + "Z");
+      return Number.isFinite(time) ? time : null;
+    }
+
+    function valueOf(value, def) {
+      if ((typeof value !== "number" && typeof value !== "string") || value === "") return null;
+      const parsed = Number(value);
+      return Number.isFinite(parsed) && parsed >= 0 && (def.limit === undefined || parsed <= def.limit)
+        ? parsed : null;
+    }
+
+    function formatValue(value, def) {
+      return value === null || value === undefined ? "–" : number.format(value) + " " + def.unit;
+    }
+
+    function health(device, now) {
+      if (!device || device.time === null) return "Unbekannt";
+      if (Math.abs(now - device.time) > staleMs) return "Veraltet";
+      return ({HEALTHY: "Online", ONLINE: "Online", WARNING: "Warnung", CRITICAL: "Kritisch",
+        OFFLINE: "Offline", UNKNOWN: "Unbekannt"})[device.status] ?? "Unbekannt";
+    }
+
+    function ingest(snapshot) {
+      if (!snapshot || !Array.isArray(snapshot.devices) || snapshot.simulated === true && !preview) {
+        throw new Error("Statusdaten fehlen");
+      }
+      const now = Date.now();
+      devices = snapshot.devices.flatMap(row => {
+        if (!row || typeof row.name !== "string" || !row.name) return [];
+        const source = String(row.source ?? row.source_kind ?? "");
+        const collector = String(row.collector ?? "");
+        const ipv6 = String(row.ipv6 ?? "");
+        const device = {
+          id: JSON.stringify([collector, source, row.name]),
+          name: row.name, ipv6, source: source === "NODE_EXPORTER" ? "Node Exporter" : source,
+          collector, role: String(row.role ?? ""), location: String(row.location ?? ""),
+          probeError: String(row.probe_error ?? ""), detail: String(row.detail ?? ""),
+          status: String(row.status ?? "").toUpperCase(),
+          time: parseTime(row.captured_at ?? row.timestamp_utc ?? snapshot.collected_at),
+          values: Object.fromEntries(Object.entries(metrics).map(([key, def]) =>
+            [key, valueOf(row[def.field] ?? row.metrics?.[def.field], def)]))
+        };
+        if (device.time !== null && device.time > now - hourMs - maxGapMs && device.time <= now + staleMs) {
+          const points = lines.get(device.id) ?? new Map();
+          points.set(device.time, {time: device.time, ...device.values});
+          lines.set(device.id, points);
+        }
+        return [device];
+      });
+      if (!devices.some(device => device.id === selectedDevice)) {
+        selectedDevice = devices.find(device => device.values.cpu !== null)?.id ?? devices[0]?.id ?? "";
+        useAvailableMetric();
+      }
+      lastRefresh = parseTime(snapshot.exported_at ?? snapshot.collected_at) ?? now;
+      prune(now);
+      saveState();
+    }
+
+    function prune(now) {
+      for (const [id, points] of lines) {
+        for (const time of points.keys()) if (time < now - hourMs - maxGapMs) points.delete(time);
+        const overflow = points.size - 400;
+        if (overflow > 0) {
+          const oldest = [...points.keys()].sort((a, b) => a - b).slice(0, overflow);
+          for (const time of oldest) points.delete(time);
+        }
+        if (!points.size) lines.delete(id);
+      }
+    }
+
+    function saveState() {
+      if (preview) return;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({
+          devices, selectedDevice, selectedMetric, range, lastRefresh,
+          series: [...lines].map(([id, points]) => [id, [...points.values()]])
+        }));
+      } catch { /* Live charts remain available without browser storage. */ }
+    }
+
+    function loadState() {
+      if (preview) return;
+      try {
+        const cache = JSON.parse(localStorage.getItem(storageKey));
+        if (!cache || !Array.isArray(cache.devices) || !Array.isArray(cache.series)) return;
+        devices = cache.devices.filter(device => typeof device.id === "string" && device.values);
+        selectedDevice = devices.some(device => device.id === cache.selectedDevice) ? cache.selectedDevice : devices[0]?.id ?? "";
+        selectedMetric = Object.hasOwn(metrics, cache.selectedMetric) ? cache.selectedMetric : "cpu";
+        range = [5, 15, 60].includes(cache.range) ? cache.range : 5;
+        lastRefresh = Number.isFinite(cache.lastRefresh) ? cache.lastRefresh : null;
+        for (const [id, points] of cache.series) {
+          if (Array.isArray(points)) lines.set(id, new Map(points.filter(point => Number.isFinite(point.time)).map(point => [point.time, point])));
+        }
+        prune(Date.now());
+      } catch { /* Ignore an unreadable or unavailable cache. */ }
+    }
+
+    function currentDevice() {
+      return devices.find(device => device.id === selectedDevice);
+    }
+
+    function pointsFor(device, from, to) {
+      if (!device) return [];
+      return [...(lines.get(device.id)?.values() ?? [])]
+        .filter(point => point.time >= from && point.time <= to)
+        .sort((a, b) => a.time - b.time);
+    }
+
+    function useAvailableMetric() {
+      const device = currentDevice();
+      if (!device || device.values[selectedMetric] !== null) return;
+      const points = [...(lines.get(device.id)?.values() ?? [])];
+      if (points.some(point => point[selectedMetric] != null)) return;
+      selectedMetric = Object.keys(metrics).find(key => device.values[key] !== null) ?? selectedMetric;
+    }
+
+    function makeMetricButtons() {
+      for (const [key, def] of Object.entries(metrics)) {
+        const button = document.createElement("button");
+        button.className = "metric";
+        button.type = "button";
+        button.style.setProperty("--metric-color", def.color);
+        const mini = document.createElement("canvas");
+        mini.className = "mini";
+        mini.setAttribute("aria-hidden", "true");
+        const content = document.createElement("span");
+        const label = document.createElement("strong");
+        label.textContent = def.label;
+        const value = document.createElement("span");
+        value.className = "metric-value";
+        content.append(label, value);
+        button.append(mini, content);
+        button.addEventListener("click", () => {
+          selectedMetric = key;
+          pointer = null;
+          saveState();
+          render();
+        });
+        ui["metric-list"].append(button);
+        metricButtons.set(key, {button, mini, value});
+      }
+    }
+
+    function renderDevices(now) {
+      const search = ui["device-search"];
+      search.hidden = devices.length < 6 && !search.value;
+      const term = search.value.trim().toLocaleLowerCase("de");
+      const container = ui["device-list"];
+      const previousFocus = container.contains(document.activeElement) ? document.activeElement.dataset.deviceId : null;
+      const shown = devices.filter(device => [device.name, device.ipv6, device.role, device.location, device.collector ?? ""]
+        .some(value => value.toLocaleLowerCase("de").includes(term)));
+      const buttons = shown.map(device => {
+        const button = document.createElement("button");
+        button.className = "device";
+        button.type = "button";
+        const status = health(device, now);
+        button.dataset.deviceId = device.id;
+        button.dataset.health = status;
+        button.setAttribute("aria-pressed", String(device.id === selectedDevice));
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        dot.setAttribute("aria-hidden", "true");
+        const content = document.createElement("span");
+        const name = document.createElement("strong");
+        name.textContent = device.name;
+        const detail = document.createElement("small");
+        detail.textContent = [status, device.role || device.source].filter(Boolean).join(" · ");
+        content.append(name, detail);
+        button.append(dot, content);
+        button.addEventListener("click", () => {
+          selectedDevice = device.id;
+          useAvailableMetric();
+          pointer = null;
+          saveState();
+          render();
+        });
+        return button;
+      });
+      container.replaceChildren(...buttons);
+      if (previousFocus) buttons.find(button => button.dataset.deviceId === previousFocus)?.focus({preventScroll: true});
+      ui["empty-devices"].hidden = buttons.length > 0;
+      ui["empty-devices"].textContent = term ? "Keine passenden Geräte." : "Keine Geräte verfügbar.";
+      const online = devices.filter(device => health(device, now) === "Online").length;
+      ui["online-count"].textContent = devices.length ? online + " / " + devices.length + " online" : "";
+    }
+
+    function connectState(now) {
+      const stale = lastRefresh !== null && Math.abs(now - lastRefresh) > staleMs;
+      const label = connection === "preview" ? "Vorschau · Beispieldaten" :
+        connection === "error" ? "Verbindung unterbrochen" :
+        stale ? "Messdaten veraltet" : connection === "ok" ? "Live verbunden" : "Verbinde …";
+      ui["connection-text"].textContent = label;
+      ui.signal.dataset.state = connection === "error" ? "error" : connection === "ok" && !stale ? "ok" : "wait";
+      ui["refresh-time"].textContent = lastRefresh === null ? "" : "Stand " + clock.format(lastRefresh);
+    }
+
+    function prepareCanvas(canvas) {
+      const bounds = canvas.getBoundingClientRect();
+      if (bounds.width < 1 || bounds.height < 1) return null;
+      const ratio = Math.min(window.devicePixelRatio || 1, 3);
+      const width = Math.round(bounds.width * ratio);
+      const height = Math.round(bounds.height * ratio);
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, bounds.width, bounds.height);
+      return {ctx, width: bounds.width, height: bounds.height};
+    }
+
+    function yMax(def, values) {
+      if (def.limit) return def.limit;
+      const max = values.reduce((highest, value) => Math.max(highest, value), 0);
+      if (max <= 4) return 4;
+      const step = 10 ** Math.floor(Math.log10(max));
+      return Math.ceil(max / step) * step;
+    }
+
+    function drawSeries(ctx, points, metric, x, y, baseline, color, mini) {
+      const segments = [];
+      let segment = [];
+      for (const point of points) {
+        if (point[metric] == null || segment.length && point.time - segment.at(-1).time > maxGapMs) {
+          if (segment.length) segments.push(segment);
+          segment = [];
+        }
+        if (point[metric] != null) segment.push(point);
+      }
+      if (segment.length) segments.push(segment);
+      ctx.lineWidth = mini ? 1.15 : 2;
+      ctx.strokeStyle = color;
+      ctx.lineJoin = "round";
+      for (const part of segments) {
+        if (part.length > 1) {
+          const trace = () => {
+            ctx.beginPath();
+            ctx.moveTo(x(part[0].time), y(part[0][metric]));
+            for (const point of part.slice(1)) ctx.lineTo(x(point.time), y(point[metric]));
+          };
+          trace();
+          ctx.lineTo(x(part.at(-1).time), baseline);
+          ctx.lineTo(x(part[0].time), baseline);
+          ctx.closePath();
+          const fill = ctx.createLinearGradient(0, Math.min(...part.map(point => y(point[metric]))), 0, baseline + 1);
+          fill.addColorStop(0, color + "50");
+          fill.addColorStop(1, color + "0c");
+          ctx.fillStyle = fill;
+          ctx.fill();
+          trace();
+          ctx.stroke();
+        }
+        const last = part.at(-1);
+        ctx.beginPath();
+        ctx.arc(x(last.time), y(last[metric]), mini ? 1.65 : 3.1, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+    }
+
+    function drawMini(canvas, points, key, now) {
+      const drawing = prepareCanvas(canvas);
+      if (!drawing) return;
+      const {ctx, width, height} = drawing;
+      const def = metrics[key];
+      const max = yMax(def, points.flatMap(point => point[key] == null ? [] : [point[key]]));
+      drawSeries(ctx, points, key, time => 3 + (width - 6) * (time - now + 300_000) / 300_000,
+        value => height - 3 - (height - 6) * value / max, height - 2, def.color, true);
+    }
+
+    function drawMain(points, key, from, to) {
+      const drawing = prepareCanvas(ui.chart);
+      if (!drawing) return;
+      const {ctx, width, height} = drawing;
+      const def = metrics[key];
+      const values = points.filter(point => point[key] != null);
+      const max = yMax(def, values.map(point => point[key]));
+      const plot = {left: 15, right: width - 58, top: 17, bottom: height - 32};
+      const x = time => plot.left + (time - from) / (to - from) * (plot.right - plot.left);
+      const y = value => plot.bottom - value / max * (plot.bottom - plot.top);
+      ctx.font = "11px ui-monospace, Consolas, monospace";
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "#2a3848";
+      ctx.fillStyle = "#a7b9cc";
+      ctx.textBaseline = "middle";
+      for (let i = 0; i <= 4; i++) {
+        const value = max * i / 4;
+        const lineY = y(value);
+        ctx.beginPath();
+        ctx.moveTo(plot.left, lineY);
+        ctx.lineTo(plot.right, lineY);
+        ctx.stroke();
+        ctx.textAlign = "left";
+        ctx.fillText(number.format(value) + " " + def.unit, plot.right + 8, lineY);
+      }
+      const steps = width < 440 ? 4 : 8;
+      for (let i = 0; i <= steps; i++) {
+        const time = from + (to - from) * i / steps;
+        const lineX = x(time);
+        ctx.beginPath();
+        ctx.moveTo(lineX, plot.top);
+        ctx.lineTo(lineX, plot.bottom);
+        ctx.stroke();
+        if (i % 2 === 0) {
+          ctx.textAlign = i === 0 ? "left" : i === steps ? "right" : "center";
+          ctx.fillText(shortClock.format(time), lineX, plot.bottom + 16);
+        }
+      }
+      drawSeries(ctx, points, key, x, y, plot.bottom, def.color, false);
+      graph = {ctx, plot, x, y, points, values, key, from, to, width};
+      drawPointer();
+    }
+
+    function drawPointer() {
+      const tooltip = ui.tooltip;
+      const info = graph;
+      if (!info || pointer === null || pointer.x < info.plot.left || pointer.x > info.plot.right ||
+        pointer.y < info.plot.top || pointer.y > info.plot.bottom || !info.values.length) {
+        tooltip.hidden = true;
+        return;
+      }
+      const point = info.values.reduce((closest, next) =>
+        Math.abs(info.x(next.time) - pointer.x) < Math.abs(info.x(closest.time) - pointer.x) ? next : closest);
+      const x = info.x(point.time);
+      const y = info.y(point[info.key]);
+      if (Math.abs(x - pointer.x) > Math.max(12, (info.plot.right - info.plot.left) * maxGapMs / (info.to - info.from) / 2)) {
+        tooltip.hidden = true;
+        return;
+      }
+      const ctx = info.ctx;
+      ctx.strokeStyle = "#a7b9cc";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x, info.plot.top);
+      ctx.lineTo(x, info.plot.bottom);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = metrics[info.key].color;
+      ctx.fill();
+      tooltip.textContent = clock.format(point.time) + "\n" + formatValue(point[info.key], metrics[info.key]);
+      tooltip.style.left = Math.max(6, Math.min(info.width - 109, x + 8)) + "px";
+      tooltip.style.top = Math.max(5, y - 53) + "px";
+      tooltip.hidden = false;
+    }
+
+    function renderChart(now) {
+      const device = currentDevice();
+      const def = metrics[selectedMetric];
+      const from = now - range * 60_000;
+      const points = pointsFor(device, from, now);
+      const values = points.flatMap(point => point[selectedMetric] == null ? [] : [point[selectedMetric]]);
+      const latest = device?.values[selectedMetric] ?? null;
+      ui["metric-title"].textContent = def.title;
+      ui["chart-device"].textContent = device ? [device.name, device.role, device.location].filter(Boolean).join(" · ") : "Kein Gerät ausgewählt";
+      ui["chart-panel"].style.setProperty("--active-color", def.color);
+      ui["stat-current"].textContent = formatValue(latest, def);
+      ui["stat-average"].textContent = formatValue(values.length ? values.reduce((a, b) => a + b, 0) / values.length : null, def);
+      ui["stat-max"].textContent = formatValue(values.length ? Math.max(...values) : null, def);
+      ui["detail-status"].textContent = device ? health(device, now) : "–";
+      ui["detail-source"].textContent = [device?.source, device?.collector].filter(Boolean).join(" · ") || "–";
+      ui["detail-ip"].textContent = device?.ipv6 || "–";
+      ui["detail-time"].textContent = device?.time == null ? "–" : fullClock.format(device.time);
+      const probe = [device?.probeError === "NONE" ? "" : device?.probeError, device?.detail].filter(Boolean).join(" · ");
+      ui["detail-probe"].textContent = probe;
+      ui["probe-details"].hidden = !probe || health(device, now) === "Online";
+      ui["chart-note"].hidden = values.length > 0;
+      ui["chart-note"].textContent = device ? "Keine Messwerte für diese Messgröße im Zeitraum." :
+        connection === "connecting" ? "Warte auf Messdaten …" : "Keine Geräte verfügbar.";
+      const sampleCount = values.length === 1 ? "1 Messwert" : values.length + " Messwerte";
+      ui.chart.setAttribute("aria-label", def.title + ", " + sampleCount + " in den letzten " + range + " Minuten");
+      for (const button of ui.ranges.querySelectorAll("button")) button.setAttribute("aria-pressed", String(Number(button.value) === range));
+      drawMain(points, selectedMetric, from, now);
+    }
+
+    function render() {
+      const now = Date.now();
+      const device = currentDevice();
+      connectState(now);
+      renderDevices(now);
+      for (const [key, view] of metricButtons) {
+        view.button.setAttribute("aria-pressed", String(key === selectedMetric));
+        view.value.textContent = formatValue(device?.values[key], metrics[key]);
+        drawMini(view.mini, pointsFor(device, now - 300_000, now), key, now);
+      }
+      renderChart(now);
+    }
+
+    async function refresh() {
+      try {
+        const response = await fetch("./live-status.json", {cache: "no-store", signal: AbortSignal.timeout(6000)});
+        if (!response.ok) throw new Error("Statusabfrage fehlgeschlagen");
+        ingest(await response.json());
+        connection = "ok";
+      } catch {
+        connection = "error";
+      }
+      render();
+      window.setTimeout(refresh, refreshMs);
+    }
+
+    function loadPreview() {
+      const now = Date.now();
+      const scenarios = [
+        {name: "labor-pi01", ipv6: "2001:db8:20::4", role: "Client 1", location: "Labor", source: "Node Exporter", status: "HEALTHY"},
+        {name: "labor-db", ipv6: "2001:db8:30::10", role: "Datenbankserver", location: "Labor", source: "Node Exporter", status: "HEALTHY"},
+        {name: "labor-router", ipv6: "2001:db8:10::1", role: "Router", location: "Labor", source: "ICMPv6", status: "HEALTHY"}
+      ];
+      for (let tick = 120; tick >= 0; tick--) {
+        const time = new Date(now - tick * 30_000).toISOString();
+        const devices = scenarios.map((device, i) => {
+          const phase = tick + i * 7;
+          const surge = 15 * ((tick * 17 + 3) % 29 > 23) + 10 * Math.max(0, Math.sin(phase * 2.71));
+          return {
+            ...device, captured_at: time, latency_ms: i < 2 ? 10 + Math.abs(7 * Math.sin(phase * .73)) : .8 + .4 * Math.abs(Math.sin(phase)),
+            cpu_percent: i < 2 ? 7 + surge + Math.abs(13 * Math.sin(phase * .64)) : null,
+            memory_percent: i < 2 ? 24 + i * 12 + 2.5 * Math.sin(phase * .22) : null,
+            disk_percent: i < 2 ? 20 + i * 9 + Math.floor((120 - tick) / 25) * .6 : null
+          };
+        });
+        ingest({devices, exported_at: time, simulated: true});
+      }
+    }
+
+    makeMetricButtons();
+    ui["device-search"].addEventListener("input", () => renderDevices(Date.now()));
+    ui.ranges.addEventListener("click", event => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      range = Number(button.value);
+      pointer = null;
+      saveState();
+      render();
+    });
+    ui.chart.addEventListener("pointermove", event => {
+      const rect = ui.chart.getBoundingClientRect();
+      pointer = {x: event.clientX - rect.left, y: event.clientY - rect.top};
+      if (graph) drawMain(graph.points, graph.key, graph.from, graph.to);
+    });
+    ui.chart.addEventListener("pointerleave", () => {
+      pointer = null;
+      if (graph) drawMain(graph.points, graph.key, graph.from, graph.to);
+    });
+    new ResizeObserver(() => render()).observe(ui.chart);
+    if (preview) loadPreview();
+    else {
+      loadState();
+      refresh();
+    }
+    render();
+  </script>
+</body>
+</html>

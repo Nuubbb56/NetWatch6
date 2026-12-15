@@ -1,0 +1,19 @@
+[Unit]
+Description=NetWatch6-Live-Dashboard im IPv6-Labornetz
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+EnvironmentFile=/etc/netwatch6-live.conf
+ExecStart=/usr/bin/busybox httpd -f -p ${NETWATCH6_LISTEN} -h /var/lib/netwatch6-live/public -c /dev/null
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

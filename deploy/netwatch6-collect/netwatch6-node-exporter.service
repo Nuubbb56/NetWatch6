@@ -1,0 +1,19 @@
+[Unit]
+Description=Node Exporter für den lokalen NetWatch6-Kollektor
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+EnvironmentFile=/etc/netwatch6-collect/collector.conf
+ExecStart=/opt/netwatch6/bin/prometheus-node-exporter --web.listen-address=${NETWATCH6_EXPORTER_LISTEN} --collector.disable-defaults --collector.cpu --collector.meminfo --collector.filesystem --collector.stat
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

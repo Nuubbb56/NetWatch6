@@ -1,0 +1,18 @@
+[Unit]
+Description=NetWatch6-Messung mit MariaDB-Import
+Wants=network-online.target netwatch6-node-exporter.service
+After=network-online.target netwatch6-node-exporter.service mariadb.service
+
+[Service]
+Type=oneshot
+User=netwatch6_writer
+EnvironmentFile=/etc/netwatch6-collect/collector.conf
+StateDirectory=netwatch6-collect
+StateDirectoryMode=0750
+WorkingDirectory=/var/lib/netwatch6-collect
+ExecStart=/opt/netwatch6/bin/collect.sh
+TimeoutStartSec=25s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

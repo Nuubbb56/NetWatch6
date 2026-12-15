@@ -1,0 +1,10 @@
+[Unit]
+Description=NetWatch6-Livemesswerte alle zehn Sekunden aktualisieren
+
+[Timer]
+OnBootSec=2s
+OnUnitInactiveSec=10s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

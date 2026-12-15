@@ -180,6 +180,13 @@ Beispiel für vier simulierte Zyklen im Abstand von zehn Sekunden:
 
 Ein Linux-Monitorserver kann Raspberry Pis und weitere Linux-Server mit Node Exporter über IPv6 abfragen. NetWatch6 schreibt den Messverlauf in CSV. Der optionale C++-Importer `netwatch6-mariadb` übernimmt ihn per Unix-Socket in die lokale MariaDB. Schema, getrennte Datenbankrollen, Auswertungen und der Laborablauf sind in der [MariaDB-Anleitung](docs/11_mariadb_netzwerkspeicherung.md) beschrieben.
 
+## Live-Leistungsansicht
+
+Die Ansicht zeigt die neuesten echten Messwerte aus MariaDB und zeichnet die Verläufe von CPU, RAM, Datenträgerbelegung und Antwortzeit. Öffnet im Browser die Adresse des MariaDB-Pi auf Port 8086. Die HTML-Datei kann lokal als Vorschau mit Beispieldaten geöffnet werden.
+
+Die [Betriebsdokumentation](docs/12_betrieb_und_leistungsansicht.md) erklärt Datenweg, Einrichtung, Bedienung und Fehlersuche. Die [MariaDB-Anleitung](docs/11_mariadb_netzwerkspeicherung.md) beschreibt Schema und Import.
+
+
 ## SQLite optional aktivieren
 
 Unter Debian/Ubuntu genügt vor dem Konfigurieren typischerweise das Entwicklungspaket `libsqlite3-dev`. Unter Windows kann SQLite beispielsweise über vcpkg bereitgestellt und dessen CMake-Toolchain verwendet werden. CMake erkennt SQLite mit `find_package(SQLite3)` automatisch.

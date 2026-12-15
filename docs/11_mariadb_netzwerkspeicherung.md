@@ -128,6 +128,65 @@ Datei deshalb für den Dauerbetrieb klein, etwa durch tageweise Archivierung nac
 erfolgreichen Import. Beendet den Monitor vor einem manuellen Wechsel der aktiven CSV.
 Die MariaDB-Auswertungen sind unabhängig von der CSV-Datei.
 
+### Automatische Messung auf dem MariaDB-Pi
+
+Der systemd-Timer aus `deploy/netwatch6-collect` startet ungefähr alle 30 Sekunden
+einen Messlauf. Der C++-Monitor erfasst die Servermetriken über Node Exporter.
+Mit optionaler Routeradresse prüft er zusätzlich Erreichbarkeit und Ping-Latenz
+über ICMPv6. Der Importer speichert jede Messung in `netwatch6.measurements` mit
+dem ursprünglichen UTC-Messzeitpunkt in `captured_at_utc`. Das Dashboard zeigt
+je Gerät und Messquelle den neuesten Eintrag, der Verlauf bleibt in MariaDB.
+
+Nach dem C++-Build müssen beide Programme sowie eine passende ARM64-Version von
+Node Exporter unter `/opt/netwatch6/bin` liegen. Der Installer erwartet für
+Node Exporter den Dateinamen `prometheus-node-exporter` und startet den Dienst
+an der IPv6-Adresse des MariaDB-Pis. Für eine lokale Messung bleibt TCP-Port 9100
+in der Firewall für andere Rechner geschlossen.
+
+~~~sh
+sudo sh deploy/netwatch6-collect/install.sh fd00::10 server-pi fd00::1 labor-router
+systemctl status netwatch6-node-exporter.service netwatch6-collect.timer
+~~~
+
+Ersetzt die Beispieladressen und Gerätenamen durch die Werte eures Labors.
+Die letzten beiden Argumente könnt ihr bei einer Erstinstallation ohne Router
+weglassen. Die Gerätelisten liegen danach unter `/etc/netwatch6-collect`.
+Bei einem Importfehler verbleiben die Messdateien bis zum nächsten Importversuch
+im Verzeichnis `/var/lib/netwatch6-collect/pending`.
+
+## Live-Dashboard auf einem Client-Pi
+
+Der Client-Pi öffnet das Dashboard im Browser. Auf dem MariaDB-Pi liest der
+systemd-Dienst die neuesten Messwerte je Gerät, Kollektor und Quelle mit dem
+Lesekonto netwatch6_reader über den lokalen Unix-Socket. Die Abfrage berücksichtigt
+`NODE_EXPORTER` und `ICMPV6`. Der Export schreibt ungefähr alle zehn Sekunden
+eine JSON-Datei. Der HTTP-Dienst stellt die Seite und den letzten Export über die
+angegebene IPv6-Adresse auf Port 8086 bereit. Der Browser fragt den Stand alle
+zehn Sekunden ab und kennzeichnet veraltete Messwerte und Verbindungsfehler.
+
+Installiert das Dashboard auf dem MariaDB-Pi nach dem Einrichten des Schemas und
+der Konten. Vorausgesetzt sind systemd, der MariaDB-Client und BusyBox mit dem
+Applet `httpd`. Ersetzt die Beispieladresse durch die konfigurierte IPv6-Adresse
+des MariaDB-Pis.
+
+~~~sh
+sudo sh deploy/netwatch6-live/install.sh fd00::10
+systemctl status netwatch6-live.service netwatch6-live-export.timer
+~~~
+
+Auf dem Client-Pi öffnet ihr `http://[fd00::10]:8086/` mit der tatsächlichen
+Serveradresse. Der Pi braucht eine IPv6-Verbindung zum Server und einen Browser.
+Der HTTP-Dienst liefert interne Geräte- und Messdaten an Clients, die diesen Port
+im Labornetz erreichen. Gebt TCP-Port 8086 bei aktiver Firewall gezielt für
+das IPv6-Client-Netz frei. Der Client braucht kein MariaDB-Konto.
+
+Die Aktualität der Messwerte hängt davon ab, wie oft der C++-Monitor misst
+und der C++-Importer neue Zeilen in MariaDB schreibt. Startet den Import zeitnah
+nach der Messung, wenn neue Werte im Dashboard kurzfristig erscheinen sollen.
+Ein leerer Gerätestand bedeutet, dass MariaDB noch keine echten Messreihen enthält.
+
+Bedienung, Diagrammfunktionen und die Prüfung auf dem DB-Pi beschreibt die [Betriebsdokumentation](12_betrieb_und_leistungsansicht.md).
+
 ## SQL-Dateien
 
 | Datei | Verwendung |
@@ -135,6 +194,7 @@ Die MariaDB-Auswertungen sind unabhängig von der CSV-Datei.
 | 01_schema.sql | Datenbank, Messtabelle, Primärschlüssel, Zeitindex und Wertebereiche anlegen |
 | 02_benutzer_linux.sql | Schreib- und Lesekonten für den lokalen Linux-Socket einrichten |
 | 03_abfragen.sql | Letzte echte Messwerte, Verfügbarkeit und Störungen auswerten |
+| 04_live_status.sql | Neueste echte Messwerte als JSON für das Live-Dashboard ausgeben |
 
 Grundlagen für den Import sind der [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c)
 und die [Unix-Socket-Authentifizierung](https://mariadb.com/docs/server/reference/plugins/authentication-plugins/authentication-plugin-unix-socket).

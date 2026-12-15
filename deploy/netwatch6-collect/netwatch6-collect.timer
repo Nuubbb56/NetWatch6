@@ -1,0 +1,10 @@
+[Unit]
+Description=NetWatch6-Messung und Import etwa alle 30 Sekunden
+
+[Timer]
+OnBootSec=15s
+OnUnitInactiveSec=30s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
